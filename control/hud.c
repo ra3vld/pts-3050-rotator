@@ -135,7 +135,7 @@ static void response(box_t *b,uint8_t owner,uint8_t n)
     if(reply==16){word(le(p));byte(r);}
     else if(reply==18){
         byte(r);byte(pd.ends);byte((pd.axis[0].anchor?1:0)|(pd.axis[1].anchor?2:0));
-        byte(pd.axis[0].fault|(pd.axis[1].fault<<1)|(pd.io_fault<<2));
+        byte(pd.axis[0].fault|(pd.axis[1].fault<<1)|((pd.io_fault!=0)<<2));
         word(pd.axis[0].steps);word(pd.axis[1].steps);
     }else {if(reply==5||reply==10)byte(r);state(reply);}
     word(crc32(b->data_out,out-b->data_out));

@@ -96,10 +96,17 @@ static void listen(uint8_t speed)
     AUXR|=0x10;SCON=fast?0xd0:0x50;
     bad=ready=0;count=0;last=board_ticks();probe=pd.now;ES=1;
 }
+uint8_t power_fail(void){return board_power_fail();}
+void power_outputs_off(void)
+{
+    ES=0;REN=0;tx_active=0;
+    board_power_loads_off();
+}
 static void service_motion(void)
 {
     uint16_t t=board_ticks(),ms=(uint16_t)(t-prev)/2000;
-    if(ms){prev+=ms*2000;tick_drive(board_limits(),ms);}
+    if(power_fail())position_power_loss();
+    if(ms&&!position_power_latched()){prev+=ms*2000;tick_drive(board_limits(),ms);}
 }
 static void send_bytes(uint16_t n)
 {
@@ -110,6 +117,7 @@ static void send_bytes(uint16_t n)
     for(;;){
         uint16_t gap;
         service_motion();
+        if(position_power_latched())return;
         ES=0;
         gap=board_ticks()-tx_progress;
         if(gap>=(tx_active==2?(fast?20:211):4000))break;
@@ -122,6 +130,7 @@ void control_poll(void)
     uint16_t gap,n;
     service_motion();
     WDT_CONTR=0x33;
+    if(position_power_latched())return;
     ES=0;
     gap=board_ticks()-last;
     if(count&&(ready||gap>=(fast?3500:24000))){
@@ -131,12 +140,14 @@ void control_poll(void)
             if(!pd.boot)pd.boot=1;
             n=packet(n,fast);
             service_motion();
+            if(position_power_latched())return;
             if(n)send_bytes(n);
+            if(position_power_latched())return;
         }
         count=0;bad=ready=0;
     }else if(!pd.protocol&&!count&&pd.now-probe>=(fast?613:431))listen(!fast);
     ES=1;
-    if(!count&&pd.dirty&&!pd.axis[0].dir&&!pd.axis[1].dir)persist();
+    if(!count)position_service();
 }
 void main(void)
 {
@@ -144,7 +155,7 @@ void main(void)
     /* On the J6-only build /RE is high to release RXD. DE is tied
      * to /RE, so this variant requires physically disconnected A/B. */
     board_direction(CONTROL_J6);
-    board_motor_init();init_drive(1);
+    board_motor_init();board_power_init();init_drive(1);
     prev=board_ticks();listen(1);WDT_CONTR=0x23;EA=1;
     for(;;)control_poll();
 }

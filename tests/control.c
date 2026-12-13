@@ -8,6 +8,10 @@ void motor(uint8_t phase,uint8_t pwm){assert(phase<16&&pwm<16);power=pwm;}
 uint8_t nv_read(uint16_t a){assert(a<512);return page[a];}
 uint8_t nv_write(uint16_t a,uint8_t v){assert(a<512);if(!budget--)return 0;page[a]&=v;return 1;}
 uint8_t nv_erase(void){memset(page,255,512);return 1;}
+uint8_t u6_read_page(uint16_t a,uint8_t *b){(void)a;(void)b;return 0;}
+uint8_t u6_write_page(uint16_t a,const uint8_t *b){(void)a;(void)b;return 0;}
+uint8_t power_fail(void){return 0;}
+void power_outputs_off(void){power=0;}
 static void run(uint8_t raw,int n){while(n-->0)tick_drive(raw,1);}
 static void gs(const char *in,const char *out){
     uint16_t n;
@@ -62,7 +66,7 @@ int main(void){
     init_drive(49);assert(pd.axis[0].lo==-11000);
     memcpy(page,copy,512);init_drive(50);assert(pd.axis[0].lo==-12000);
     assert(set_range(1,0,-13000,450000)==OK);
-    budget=24;assert(!persist()&&pd.io_fault);
+    budget=24;assert(!profile_recycle(0)&&pd.io_fault);
     init_drive(51);assert(!pd.axis[0].steps&&!pd.axis[0].valid);
     assert(move_to(1,0,0,0)==UNBOUND);
     /* Retarget while the last full step is settling. */

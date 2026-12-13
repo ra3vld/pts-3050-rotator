@@ -8,6 +8,8 @@
 #define MAX_STEPS 60000UL
 #define MAX_MS 1200000UL
 #define PROFILE_SIZE 40
+#define PROFILE_SEALS 16
+#define NO_SEAL 255u
 #define OWNER_GS 3
 enum { AUTO_DETECT, MODBUS, GS232 };
 enum { OK, PENDING, IGNORED, INVALID, UNBOUND, DEFERRED, UNAVAILABLE, BUSY, TIMEOUT, CANCELLED };
@@ -36,6 +38,24 @@ uint8_t manual(uint8_t owner,uint8_t mask,int16_t az,int16_t el,uint16_t ttl);
 uint8_t command_pd(uint8_t owner,uint8_t op,uint8_t mask,int32_t az,int32_t el,uint8_t arg);
 uint8_t restore(void);
 uint8_t persist(void);
+uint8_t profile_full(void);
+uint8_t profile_recycle(uint32_t epoch);
+uint8_t profile_begin_epoch(uint32_t epoch);
+uint8_t profile_arm(void);
+uint8_t profile_spend(void);
+extern uint32_t profile_epoch;
+extern uint8_t profile_next_seal, profile_live_seal;
+void position_init(void);
+void position_check_limits(void);
+void position_service(void);
+uint8_t position_changing(void);
+void position_power_loss(void);
+uint8_t position_power_latched(void);
+void drive_power_loss(uint8_t was_moving);
+uint8_t u6_read_page(uint16_t addr, uint8_t *data);
+uint8_t u6_write_page(uint16_t addr, const uint8_t *data);
+uint8_t power_fail(void);
+void power_outputs_off(void);
 uint8_t nv_read(uint16_t addr);
 uint8_t nv_write(uint16_t addr,uint8_t value);
 uint8_t nv_erase(void);

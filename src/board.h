@@ -7,6 +7,13 @@
 void board_init(void);
 #ifdef PD_CONTROL
 void board_direction(uint8_t tx);
+void board_power_init(void);
+uint8_t board_power_fail(void);
+void board_power_loads_off(void);
+void board_u6_scl(uint8_t release);
+void board_u6_sda(uint8_t release);
+uint8_t board_u6_read_scl(void);
+uint8_t board_u6_read_sda(void);
 #endif
 uint16_t board_ticks(void);
 uint8_t board_limits(void);
@@ -38,7 +45,7 @@ void board_listen(void);
 void board_write(uint16_t word);
 uint8_t board_take_ti(void);
 #endif
-#if MOTOR_PANEL
+#if MOTOR_PANEL || defined(PD_CONTROL)
 /* Mode 0 leaves the tentative relay pin high impedance. */
 void board_relay_configure(uint8_t mode);
 void board_relay_write(uint8_t mode, uint8_t on);

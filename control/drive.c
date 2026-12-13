@@ -23,6 +23,7 @@ void init_drive(uint32_t boot)
     restore();
     pd.axis[0].angle=pd.axis[0].lo;pd.axis[1].angle=pd.axis[1].lo;
     wire_reset(); outputs();
+    position_init();
 }
 void stop_drive(uint8_t mask)
 {
@@ -42,6 +43,7 @@ uint8_t set_range(uint8_t op,uint8_t i,int32_t lo,int32_t hi)
         if(a->lo==lo&&a->hi==hi)return OK;
     }
     if(pd.axis[0].dir||pd.axis[1].dir)return BUSY;
+    if(!position_changing())return UNAVAILABLE;
     if(op==1){a->lo=lo;a->hi=hi;}
     a->valid=a->anchor=a->fault=0; a->pos=a->steps=0;
     a->angle=a->lo;pd.waiting&=~(1u<<i);pd.known&=~(1u<<i);
@@ -56,8 +58,10 @@ static void start(axis_t *a,int8_t dir)
 }
 uint8_t move_to(uint8_t mask,int32_t az,int32_t el,uint8_t confirm)
 {
-    uint8_t i;
+    uint8_t i,moving=0;
+    int32_t goal[2];
     if(!mask||mask>3)return INVALID;
+    if(position_power_latched())return UNAVAILABLE;
     for(i=0;i<2;i++)if(mask&(1u<<i)){
         axis_t *a=&pd.axis[i];
         int32_t t=i?el:az;
@@ -65,31 +69,37 @@ uint8_t move_to(uint8_t mask,int32_t az,int32_t el,uint8_t confirm)
         if(t<a->lo||t>a->hi)return INVALID;
         if(a->manual)return BUSY;
         if(t!=a->angle&&(((pd.raw_ends|pd.ends)>>(2*i))&(t>a->angle?2:1)))return UNAVAILABLE;
+        goal[i]=(int32_t)((float)(t-a->lo)*a->steps/(a->hi-a->lo)+0.5f);
+        if(goal[i]!=a->pos)moving=1;
     }
     if(confirm&&pd.mode==0){
         if(mask&1)pd.pending[0]=az;
         if(mask&2)pd.pending[1]=el;
         pd.waiting|=mask;return PENDING;
     }
+    if(moving&&!position_changing())return UNAVAILABLE;
     for(i=0;i<2;i++)if(mask&(1u<<i)){
         axis_t *a=&pd.axis[i];
-        int32_t t=i?el:az;
-        int32_t goal=(int32_t)((float)(t-a->lo)*a->steps/(a->hi-a->lo)+0.5f);
-        a->target=t; a->goal=goal;
-        if(goal==a->pos)halt(a);
-        else if(a->stage==3||a->dir!=(goal>a->pos?1:-1))start(a,goal>a->pos?1:-1);
+        int8_t dir=goal[i]>a->pos?1:-1;
+        a->target=i?el:az; a->goal=goal[i];
+        if(goal[i]==a->pos)halt(a);
+        else if(a->stage==3||a->dir!=dir)start(a,dir);
     }
     pd.known|=mask;pd.waiting&=~mask;outputs();return OK;
 }
 uint8_t manual(uint8_t owner,uint8_t mask,int16_t az,int16_t el,uint16_t ttl)
 {
-    uint8_t i;
+    uint8_t i,moving=0;
     if(!mask||mask>3||az< -1000||az>1000||el< -1000||el>1000)return INVALID;
+    if(position_power_latched())return UNAVAILABLE;
     for(i=0;i<2;i++)if(mask&(1u<<i)){
         axis_t *a=&pd.axis[i];
+        int16_t v=i?el:az;
         if(a->owner&&a->owner!=owner)return BUSY;
-        if((i?el:az)&&(a->fault||switches.valid!=15))return UNAVAILABLE;
+        if(v&&(a->fault||switches.valid!=15))return UNAVAILABLE;
+        if(v&&!(((pd.ends|pd.raw_ends)>>(2*i))&(v>0?2:1)))moving=1;
     }
+    if(moving&&!position_changing())return UNAVAILABLE;
     for(i=0;i<2;i++)if(mask&(1u<<i)){
         axis_t *a=&pd.axis[i];
         int16_t v=i?el:az;
@@ -116,6 +126,7 @@ uint8_t command_pd(uint8_t owner,uint8_t op,uint8_t mask,int32_t az,int32_t el,u
 }
 static void fault(axis_t *a)
 {
+    position_changing();
     halt(a); a->fault=1; a->valid=a->anchor=0;
 }
 static void edge(axis_t *a,uint8_t end)
@@ -126,6 +137,7 @@ static void edge(axis_t *a,uint8_t end)
         if(!a->steps){a->steps=span;pd.dirty=1;}
         else if(span>a->steps+a->steps/50+2||span<a->steps-a->steps/50-2){fault(a);return;}
     }
+    if(a->pos!=(end==1?0:a->steps)||(!a->valid&&a->steps))position_changing();
     a->anchor=end;a->pos=end==1?0:a->steps;
     a->angle=end==1?a->lo:a->hi; a->valid=a->steps>0;
 }
@@ -162,22 +174,37 @@ static void advance(axis_t *a,uint8_t i,uint8_t end,uint8_t raw,uint16_t elapsed
 void tick_drive(uint8_t raw,uint16_t elapsed)
 {
     uint8_t i,active;
-    if(!elapsed)return;
+    if(!elapsed||position_power_latched())return;
     pd.now+=elapsed;
     if(pd.mode==2&&pd.now-pd.auto_at>=3600000UL)pd.mode=0;
     limits_sample(&switches,raw,ACTIVE_LOW_MASK,SWAP_ENDS_MASK);
     pd.ends=((switches.ends&3)<<2)|(switches.ends>>2);
     active=raw^ACTIVE_LOW_MASK;pd.raw_ends=0;
     for(i=0;i<2;i++){
-        axis_t *a=&pd.axis[i];
         uint8_t pair=(active>>(i?0:2))&3;
 #if SWAP_ENDS_MASK
         if(SWAP_ENDS_MASK&(i?1:2))pair=((pair&1)<<1)|(pair>>1);
 #endif
         pd.raw_ends|=pair<<(2*i);
+    }
+    if(switches.valid==15)position_check_limits();
+    for(i=0;i<2;i++){
+        axis_t *a=&pd.axis[i];
+        uint8_t pair=(pd.raw_ends>>(2*i))&3u;
         if(a->stage==3&&a->wait<=elapsed)halt(a);
         advance(a,i,(pd.ends>>(2*i))&3,pair,elapsed);
         if(a->fault){pd.waiting&=~(1u<<i);pd.known&=~(1u<<i);}
     }
     outputs();
+}
+
+void drive_power_loss(uint8_t was_moving)
+{
+    uint8_t i;
+    for(i=0;i<2;i++){
+        axis_t *axis=&pd.axis[i];
+        halt(axis);
+        if(was_moving)axis->valid=axis->anchor=0;
+    }
+    pd.known=pd.waiting=0;
 }

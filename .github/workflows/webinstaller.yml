@@ -25,7 +25,7 @@ jobs:
       - name: Verify native and 8051 builds
         shell: bash
         run: |
-          if ! make -j2 test test-control sim-panel-j6 check-panel-j6 sim-control sim-control-j6 > firmware-test.log 2>&1; then
+          if ! make -j2 test test-control sim-panel-j6 check-panel-j6 sim-control sim-control-j6 sim-control-pfail sim-control-j6-pfail > firmware-test.log 2>&1; then
             tail -n 35 firmware-test.log
             details=$(tail -n 12 firmware-test.log | tr '\n' ' ' | sed 's/%/%25/g')
             printf '::error title=Firmware test failure::%s\n' "$details"

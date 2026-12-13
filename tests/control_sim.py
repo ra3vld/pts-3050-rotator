@@ -5,7 +5,7 @@ base=Path(sys.argv[1])
 symbols=base.with_suffix('.map').read_text()
 loop=int(re.search(r'^C:\s+([0-9a-fA-F]+)\s+_control_poll\s',symbols,re.M)[1],16)
 cmd=[f'file "{base}.hex"','set hardware port[0] 0xe1',f'break {loop:#x}','run','run','run']
-idle_de=4 if base.name.endswith('-j6') else 0
+idle_de=4 if '-j6' in base.name else 0
 values=[('sfr[0xb0]&4',idle_de),('sfr[0xc0]&30',0),('sfr[0xc5]',0),('sfr[0xc7]',0),
         ('sfr[0x98]&0xf0',0xd0),('sfr[0xd6]',255),('sfr[0xd7]',204)]
 values.extend((f'xram[{address}]',0) for address in [0xfc4c,0xffbc,0xffc4,0xffcc])
@@ -86,3 +86,21 @@ r=subprocess.run(['s51','-q','-t','C52','-c','-'],input='\n'.join(cmd)+'\n',
 formats=[int(x,16) for x in r.stdout.splitlines() if re.fullmatch('0x[0-9a-fA-F]{8}',x)]
 assert formats[0]==0xd0 and 0x50 in formats and 0xd0 in formats[formats.index(0x50)+1:]
 print('PASS s51 idle listen windows: 8E1, 8N1, 8E1')
+
+
+# The generic 8052 model does not implement STC voltage detection. Set its
+# documented flag (or optional J12 input) and run the released shutdown path.
+stimulus = 'set hardware port[1] 0xfe' if base.name.endswith('-pfail') else 'set memory sfr 0x87 0x20'
+cmd = [f'file "{base}.hex"', 'set hardware port[0] 0xe1', 'set hardware port[1] 0xff',
+       f'break {loop:#x}', 'run', stimulus, 'run', 'run']
+off = [('sfr[0xb0]&4', 0), ('sfr[0xa0]&16', 0), ('sfr[0xa8]&16', 0),
+       ('sfr[0x98]&16', 0)]
+off.extend((f'xram[{address}]', 0) for address in [0xfc4c, 0xffbc, 0xffc4, 0xffcc])
+cmd.extend('expression /0 ' + expr for expr, _ in off)
+cmd.append('quit')
+proc = subprocess.run(['s51','-q','-t','C52','-c','-'], input='\n'.join(cmd)+'\n',
+                      capture_output=True, text=True, timeout=12, check=True)
+actual = [int(line, 16) for line in proc.stdout.splitlines()
+          if re.fullmatch('0x[0-9a-fA-F]{8}', line)]
+assert actual == [value for _, value in off], proc.stdout[-1800:]
+print('PASS s51 power fail: PWM, AUX and RS-485 transmission off, shutdown latched')

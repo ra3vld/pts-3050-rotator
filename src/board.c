@@ -114,7 +114,7 @@ __sfr __at (0xf7) PWMCFG23;
 __sbit __at (0xa1) PWM_B_PIN;
 __sbit __at (0xa2) PWM_C_PIN;
 __sbit __at (0xa3) PWM_D_PIN;
-#if MOTOR_PANEL
+#if MOTOR_PANEL || defined(PD_CONTROL)
 __sbit __at (0xa4) RELAY_PIN; /* U13.37 via R12 and Q1 to JA1, to verify. */
 #endif
 __sbit __at (0xb7) PWM_A_PIN;
@@ -312,7 +312,7 @@ void board_motor_set_pwm_mask(uint8_t mask)
 #endif
 #endif
 
-#if MOTOR_PANEL
+#if MOTOR_PANEL || defined(PD_CONTROL)
 void board_relay_write(uint8_t mode, uint8_t on)
 {
     RELAY_PIN = (on != 0) ^ (mode == 2u);
@@ -330,6 +330,53 @@ void board_relay_configure(uint8_t mode)
         P2M0 &= (uint8_t)~relay_mask;
     }
 }
+#endif
+
+#ifdef PD_CONTROL
+/* STC8G manual: RSTCFG.6 keeps ISP's LVR policy. LVDF (PCON.5) is
+ * available as a warning only when LVR is disabled. */
+__sfr __at (0x87) PCON;
+__sfr __at (0xff) RSTCFG;
+__sbit __at (0x85) U6_SCL; /* U6.6, reconstructed */
+__sbit __at (0x86) U6_SDA; /* U6.5, reconstructed */
+#if CONTROL_PFAIL_J12
+__sfr __at (0x91) P1M1;
+__sfr __at (0x92) P1M0;
+__sbit __at (0x90) PFAIL_J12; /* J12 line 1 via R25, optional active-low input */
+#endif
+
+void board_power_init(void)
+{
+    uint8_t mask=0x60u;
+    U6_SCL=U6_SDA=1;
+    P0M0|=mask;
+    P0M1|=mask; /* open drain, external pull-ups */
+    if(!(RSTCFG&0x40u))RSTCFG|=3u; /* 3.0 V LVD, preserve reset policy */
+    PCON&=(uint8_t)~0x20u;
+#if CONTROL_PFAIL_J12
+    P1M0&=(uint8_t)~1u;
+    P1M1|=1u; /* input only, external pull-up */
+#endif
+    board_relay_configure(1); /* AUX off, same assumed polarity as Panel J6 */
+}
+uint8_t board_power_fail(void)
+{
+#if CONTROL_PFAIL_J12
+    if(!PFAIL_J12)return 1;
+#endif
+    return (PCON&0x20u)!=0;
+}
+void board_power_loads_off(void)
+{
+    board_motor_set_pwm_mask(0);
+    board_relay_write(1,0);
+    board_led_set(0);
+    board_direction(0);
+}
+void board_u6_scl(uint8_t release){U6_SCL=release;}
+void board_u6_sda(uint8_t release){U6_SDA=release;}
+uint8_t board_u6_read_scl(void){return U6_SCL;}
+uint8_t board_u6_read_sda(void){return U6_SDA;}
 #endif
 
 void board_led_set(uint8_t on)

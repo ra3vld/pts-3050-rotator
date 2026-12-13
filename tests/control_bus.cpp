@@ -6,6 +6,11 @@
 #include <iostream>
 extern "C" {
 #include "pd.h"
+uint8_t u6_read_page(uint16_t addr,uint8_t *data){(void)addr;(void)data;return 0;}
+uint8_t u6_write_page(uint16_t addr,const uint8_t *data){(void)addr;(void)data;return 0;}
+uint8_t power_fail(void){return 0;}
+void power_outputs_off(void){}
+
 void motor(uint8_t,uint8_t){}
 uint8_t nv_read(uint16_t){return 255;}
 uint8_t nv_write(uint16_t,uint8_t){return 0;}

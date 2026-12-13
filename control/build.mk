@@ -1,13 +1,23 @@
 CONTROL_J6 ?= 0
-CONTROL_NAME := control$(if $(filter 1,$(CONTROL_J6)),-j6)
+CONTROL_PFAIL_J12 ?= 0
+CONTROL_NAME := control$(if $(filter 1,$(CONTROL_J6)),-j6)$(if $(filter 1,$(CONTROL_PFAIL_J12)),-pfail)
 CONTROL_DIR := build/$(CONTROL_NAME)
 CONTROL := $(CONTROL_DIR)/pd3050-$(CONTROL_NAME)
-CONTROL_SRC := control/drive.c control/profile.c control/wire.c control/hud.c src/limits.c
+CONTROL_SRC := control/drive.c control/profile.c control/position.c control/wire.c control/hud.c src/limits.c
 CONTROL_FLAGS := -DPD_CONTROL=1 -DACTIVE_LOW_MASK=0 -DSWAP_ENDS_MASK=0 -DMOTOR_JOG_REVERSE_AXES=1 -DMOTOR_JOG=1 -DMOTOR_JOG_MICROSTEPS=1 -DMOTOR_JOG_DUTY_PERCENT=30 -Icontrol -Isrc
 CONTROL_SDCC ?= $(if $(and $(filter sdcc,$(SDCC)),$(wildcard /usr/bin/sdcc)),/usr/bin/sdcc,$(SDCC))
-CONTROL_CC := -mmcs51 --std-c11 --model-large --stack-auto --opt-code-size --Werror -DCONTROL_J6=$(CONTROL_J6) $(CONTROL_FLAGS)
-CONTROL_OBJECTS := $(addprefix $(CONTROL_DIR)/,$(notdir $(CONTROL_SRC:.c=.rel))) $(CONTROL_DIR)/hal.rel $(CONTROL_DIR)/board.rel
+CONTROL_CC := -mmcs51 --std-c11 --model-large --stack-auto --opt-code-size --Werror -DCONTROL_J6=$(CONTROL_J6) -DCONTROL_PFAIL_J12=$(CONTROL_PFAIL_J12) $(CONTROL_FLAGS)
+CONTROL_OBJECTS := $(addprefix $(CONTROL_DIR)/,$(notdir $(CONTROL_SRC:.c=.rel))) $(CONTROL_DIR)/hal.rel $(CONTROL_DIR)/u6.rel $(CONTROL_DIR)/board.rel
 .PHONY: control pd3050-control test-control sim-control control-j6 sim-control-j6
+.PHONY: control-pfail control-j6-pfail sim-control-pfail sim-control-j6-pfail
+control-pfail:
+	$(MAKE) CONTROL_PFAIL_J12=1 control
+control-j6-pfail:
+	$(MAKE) CONTROL_PFAIL_J12=1 CONTROL_J6=1 control
+sim-control-pfail:
+	$(MAKE) CONTROL_PFAIL_J12=1 sim-control
+sim-control-j6-pfail:
+	$(MAKE) CONTROL_PFAIL_J12=1 CONTROL_J6=1 sim-control
 control-j6:
 	$(MAKE) CONTROL_J6=1 control
 sim-control-j6:
@@ -30,8 +40,12 @@ $(CONTROL).sha256: $(CONTROL_OBJECTS)
 build/test-control: tests/control.c $(CONTROL_SRC) control/*.h $(HEADERS) control/build.mk
 	@mkdir -p $(@D)
 	$(CC) $(HOST_FLAGS) $(CONTROL_FLAGS) $(CONTROL_SRC) tests/control.c -o $@
-test-control: build/test-control
+build/test-control-position: tests/control_position.c $(CONTROL_SRC) control/*.h $(HEADERS) control/build.mk
+	@mkdir -p $(@D)
+	$(CC) $(HOST_FLAGS) $(CONTROL_FLAGS) $(CONTROL_SRC) $< -o $@
+test-control: build/test-control build/test-control-position
 	./build/test-control
+	./build/test-control-position
 sim-control: control
 	python3 tests/control_sim.py $(CONTROL)
 
