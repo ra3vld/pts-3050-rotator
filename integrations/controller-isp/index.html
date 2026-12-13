@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Прошивка ротатора PD-3050</title>
+<style>
+body{font:1rem/1.5 system-ui,sans-serif;margin:0;background:#10161e;color:#eef4fb}main{max-width:46rem;margin:auto;padding:1.5rem}a{color:#8ccfff}h1{line-height:1.15}p,li,label{max-width:65ch}fieldset{border:1px solid #65768a;border-radius:.5rem;margin:1.1rem 0;padding:1rem}label{display:block;margin:.65rem 0}input,select,button{color:inherit;font:inherit}select,button{background:#233248;border:1px solid #8399b2;border-radius:.35rem;padding:.4rem .65rem}button:disabled{opacity:.5}button[type=submit]:enabled{background:#872e31}progress{width:100%}#status[data-error=true]{color:#ffb7aa}
+</style>
+</head>
+<body data-controller="@@CONTROLLER@@"><main>
+<a href="/">← В интерфейс пульта</a>
+<h1>Прошивка ротатора PD-3050</h1>
+<p>Пульт передаёт данные загрузчика по своему TTL UART на J6. Скрестите TX и RX, соедините GND. Сверьте уровни сигналов и оставьте питание платы выключенным до подсказки. <a href="https://github.com/ra3vld/pts-3050-rotator#1-подключение-к-плате" target="_blank" rel="noopener">Подключение и фотографии</a></p>
+<form id="flash">
+<fieldset><legend>Подготовка</legend>
+<label id="peer-field" hidden>TTL UART на USC <select id="peer" aria-label="TTL UART на USC"></select></label>
+<p id="g5500-port" hidden>Используется порт PC/GS-232 с назначенными UART0 RX и TX. Для записи освободите его от RS-485, Modbus PC и HUD UART.</p>
+<label>Файл Intel HEX <input id="file" type="file" accept=".hex,.ihx" required></label>
+<p><a href="https://ra3vld.github.io/pts-3050-rotator/#firmware" target="_blank" rel="noopener">Скачать опубликованный HEX и проверить SHA-256</a></p>
+<label><input id="safe" type="checkbox" required> Двигатели J9/J10, A/B и нагрузка AUX отключены. Уровни J6 и UART проверены.</label>
+<label><input id="eeprom" type="checkbox"> Разрешить стирание внутренней EEPROM, если оно включено в МК</label>
+</fieldset>
+<button id="start" type="submit" disabled>Стереть Flash и записать</button>
+<button id="cancel" type="button" hidden>Отменить</button>
+<p id="status" role="status" aria-live="polite"></p>
+<progress id="progress" value="0" aria-label="Подтверждено блоков Flash" hidden></progress>
+</form>
+</main><script>@@SCRIPT@@</script></body></html>

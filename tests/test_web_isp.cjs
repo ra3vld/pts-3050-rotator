@@ -158,7 +158,7 @@ async function exercise(image, faults = {}, overrides = {}) {
   return { port, control, stages, steps, job };
 }
 
-(async () => {
+if (require.main === module) (async () => {
   const tiny = parseFirmware(tinyHex);
   assert.deepEqual(Buffer.from(tiny), hex('02 00 04 FF 80 FE'));
   assert.throws(() => parseFirmware(tinyHex + '\n' + hexRecord(8, 0, [0])), /неверная запись/);
@@ -201,3 +201,5 @@ async function exercise(image, faults = {}, overrides = {}) {
   assert.equal(cancelled.port.commands.length, 0);
   console.log(`OK Web ISP: Intel HEX, ${result.blocks} confirmed blocks, recorded STC frames, EEPROM and target checks, write failure and cancellation`);
 })().catch(error => { console.error(error); process.exitCode = 1; });
+
+module.exports = { FakePort, parseFirmware, flashStc8g, tinyHex };

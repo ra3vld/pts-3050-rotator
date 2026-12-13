@@ -151,3 +151,12 @@ clean:
 	rm -rf build
 
 include control/build.mk
+
+.PHONY: test-controller-installer
+test-controller-installer: build/test-controller-isp
+	./build/test-controller-isp
+	node tests/test_controller_isp.cjs firmware/pd3050-panel-j6.hex
+
+build/test-controller-isp: tests/test_controller_isp.cpp integrations/controller-isp/pd3050_isp_bridge.hpp $(wildcard tests/isp_uart_stub/*.h tests/isp_uart_stub/driver/*.h)
+	@mkdir -p $(@D)
+	$(CXX) -std=c++17 -O2 -Wall -Wextra -Werror -pedantic -Iintegrations/controller-isp -Itests/isp_uart_stub $< -o $@

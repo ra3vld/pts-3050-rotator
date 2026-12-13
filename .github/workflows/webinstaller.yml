@@ -58,8 +58,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Package and test Web Serial ISP
-        run: make test-webinstaller build/test-serial-fixture
+      - name: Test ISP via Web Serial and via the controllers
+        run: make test-webinstaller test-controller-installer build/test-serial-fixture
       - name: Test the PWA in Chromium
         run: |
           npm install --prefix "$RUNNER_TEMP/pd3050-browser" playwright@1.56.1
