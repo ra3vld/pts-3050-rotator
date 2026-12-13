@@ -1,0 +1,482 @@
+[
+  {
+    "pin": 1,
+    "port": "P5.3",
+    "alternate_functions": "TXD4_2",
+    "board_function": "Назначение не установлено",
+    "test_points": "—",
+    "evidence": "Неясно",
+    "note": "Внешняя связь не прослежена. Не считать вывод свободным.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 2,
+    "port": "P0.5",
+    "alternate_functions": "ADC13, T3CLKO",
+    "board_function": "EEPROM · тактирование",
+    "test_points": "U6.6 · SCL",
+    "evidence": "Фото",
+    "note": "Вероятно, программная реализация I²C.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 3,
+    "port": "P0.6",
+    "alternate_functions": "ADC14, T4",
+    "board_function": "EEPROM · данные",
+    "test_points": "U6.5 · SDA",
+    "evidence": "Фото",
+    "note": "Проверить подтяжку SDA. Маркировка U6 содержит 16CM.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 4,
+    "port": "P0.7",
+    "alternate_functions": "T4CLKO, PWMFLT3",
+    "board_function": "Назначение не установлено",
+    "test_points": "—",
+    "evidence": "Неясно",
+    "note": "Внешняя связь не прослежена. Не считать вывод свободным.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 5,
+    "port": "P1.0",
+    "alternate_functions": "ADC0, RXD2",
+    "board_function": "J12 · линия 1",
+    "test_points": "J12 «1» · R25 (10 кОм)",
+    "evidence": "Фото",
+    "note": "5-й контакт слева. Не путать с T/R на J12.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 6,
+    "port": "P1.1",
+    "alternate_functions": "ADC1, TXD2",
+    "board_function": "J12 · линия 2",
+    "test_points": "J12 «2» · R24 (10 кОм)",
+    "evidence": "Фото",
+    "note": "6-й контакт слева. Не путать с T/R на J12.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 7,
+    "port": "P4.7",
+    "alternate_functions": "TXD2_2",
+    "board_function": "Назначение не установлено",
+    "test_points": "—",
+    "evidence": "Неясно",
+    "note": "Внешняя связь не прослежена. Не считать вывод свободным.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 8,
+    "port": "P1.2",
+    "alternate_functions": "ADC2, SS, T2",
+    "board_function": "J12 · линия 3",
+    "test_points": "J12 «3» · R23 (10 кОм)",
+    "evidence": "Фото",
+    "note": "7-й контакт слева. Назначение в прошивке неизвестно.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 9,
+    "port": "P1.3",
+    "alternate_functions": "ADC3, MOSI",
+    "board_function": "J12 · линия 4",
+    "test_points": "J12 «4» · R21 (10 кОм)",
+    "evidence": "Фото",
+    "note": "8-й контакт слева. Назначение в прошивке неизвестно.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 10,
+    "port": "P1.4",
+    "alternate_functions": "ADC4, MISO, SDA",
+    "board_function": "J12 · линия 5",
+    "test_points": "J12 «5» · R20 (10 кОм)",
+    "evidence": "Фото",
+    "note": "9-й контакт слева. Назначение в прошивке неизвестно.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 11,
+    "port": "P1.5",
+    "alternate_functions": "ADC5, SCLK, SCL",
+    "board_function": "J12 · линия 6",
+    "test_points": "J12 «6» · R19 (10 кОм)",
+    "evidence": "Фото",
+    "note": "10-й контакт слева. Назначение в прошивке неизвестно.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 12,
+    "port": "P1.6",
+    "alternate_functions": "ADC6, RXD_3, XTALO",
+    "board_function": "J12 · линия 7",
+    "test_points": "J12 «7» · R18 (10 кОм)",
+    "evidence": "Фото",
+    "note": "11-й контакт слева. Назначение в прошивке неизвестно.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 13,
+    "port": "P1.7",
+    "alternate_functions": "ADC7, TXD_3, XTALI",
+    "board_function": "J12 · линия 8",
+    "test_points": "J12 «8» · R17 (10 кОм)",
+    "evidence": "Фото",
+    "note": "12-й контакт слева. Назначение в прошивке неизвестно.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 14,
+    "port": "P5.4",
+    "alternate_functions": "RST, MCLKO",
+    "board_function": "Индикатор LED1",
+    "test_points": "R1 (4,7 кОм) → LED1",
+    "evidence": "Фото",
+    "note": "Владелец подтвердил работу LED1 на сборке RX 13.12.2026. Полярность не измерена. Функция RST зависит от конфигурации.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 15,
+    "port": "VCC",
+    "alternate_functions": "AVCC",
+    "board_function": "Питание МК и АЦП",
+    "test_points": "U2.3 (+5 В) · C23?",
+    "evidence": "Паспорт",
+    "note": "VCC и AVCC на одном выводе. Проверить связь с U2.3.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 16,
+    "port": "VREF+",
+    "alternate_functions": "Опора АЦП",
+    "board_function": "Опорное напряжение АЦП",
+    "test_points": "Проверить связь с U13.15",
+    "evidence": "Паспорт",
+    "note": "Внешняя обвязка не установлена. Отдельно от VREF1…4 U9.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 17,
+    "port": "GND",
+    "alternate_functions": "AGND",
+    "board_function": "Общий провод МК",
+    "test_points": "GND · U2.2",
+    "evidence": "Паспорт",
+    "note": "Общая точка логических измерений. Не путать с входом моста.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 18,
+    "port": "P4.0",
+    "alternate_functions": "MOSI_3",
+    "board_function": "Назначение не установлено",
+    "test_points": "—",
+    "evidence": "Неясно",
+    "note": "Внешняя связь не прослежена. Не считать вывод свободным.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 19,
+    "port": "P3.0",
+    "alternate_functions": "RXD, INT4",
+    "board_function": "Приём RS-485",
+    "test_points": "U5.1 · RO",
+    "evidence": "Фото",
+    "note": "Проверить J6 RX, TVS2 и контакт R разъёма J12. После тайм-аута панели сравнить форму сигнала TX адаптера и RXD U13 при обоих уровнях P3.2.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 20,
+    "port": "P3.1",
+    "alternate_functions": "TXD",
+    "board_function": "Передача RS-485",
+    "test_points": "U5.4 · DI",
+    "evidence": "Фото",
+    "note": "Проверить J6 TX, TVS1 и контакт T разъёма J12.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 21,
+    "port": "P3.2",
+    "alternate_functions": "INT0, SCL_4",
+    "board_function": "Направление RS-485",
+    "test_points": "U5.2 /RE и U5.3 DE",
+    "evidence": "Фото",
+    "note": "При объединении входов 0 — приём, 1 — передача. Обмен через J6 подтверждён со сборкой, задающей P3.2=1 при отключённой паре A/B. Сигналы на ножках U5 пока не измерены.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 22,
+    "port": "P3.3",
+    "alternate_functions": "INT1, SDA_4",
+    "board_function": "Назначение не установлено",
+    "test_points": "—",
+    "evidence": "Неясно",
+    "note": "Внешняя связь не прослежена. Не считать вывод свободным.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 23,
+    "port": "P3.4",
+    "alternate_functions": "T0, T1CLKO",
+    "board_function": "Индикатор J13?",
+    "test_points": "R54 (4,7 кОм) → J13 LED",
+    "evidence": "Гипотеза",
+    "note": "Переход ведёт к нижнему краю. Конечная точка не подтверждена.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 24,
+    "port": "P5.0",
+    "alternate_functions": "RXD3_2",
+    "board_function": "Сервисный UART · приём?",
+    "test_points": "J7 «R» (2-й слева)",
+    "evidence": "Гипотеза",
+    "note": "J7 не установлен. Дорожка частично скрыта.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 25,
+    "port": "P5.1",
+    "alternate_functions": "TXD3_2",
+    "board_function": "Сервисный UART · передача?",
+    "test_points": "J7 «T» (3-й слева)",
+    "evidence": "Гипотеза",
+    "note": "J7 не установлен. Проверить связь через переходы.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 26,
+    "port": "P3.5",
+    "alternate_functions": "T1, T0CLKO",
+    "board_function": "Вход приёмника D?",
+    "test_points": "U12 «D» · U13.27",
+    "evidence": "Гипотеза",
+    "note": "Проверить общую цепь 26 и 27 до настройки выходов. U12 не установлен.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 27,
+    "port": "P3.6",
+    "alternate_functions": "INT2, RXD_2",
+    "board_function": "Вход приёмника D?",
+    "test_points": "U12 «D» · U13.26",
+    "evidence": "Гипотеза",
+    "note": "Проверить общую цепь 26 и 27 до настройки выходов. U12 не установлен.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 28,
+    "port": "P3.7",
+    "alternate_functions": "PWM37, INT3, TXD_2",
+    "board_function": "Наклон · задание тока 1",
+    "test_points": "R1A → фильтр → U9.12 VREF1",
+    "evidence": "Гипотеза",
+    "note": "Проверять до нижней площадки R1A, затем от верхней R3A до U9. ШИМ предполагается. Измерить остаток VREF1 перед сменой PHASE1.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 29,
+    "port": "P4.1",
+    "alternate_functions": "PWM41, MISO_3",
+    "board_function": "Наклон · PHASE1",
+    "test_points": "U9.18 · PHASE1",
+    "evidence": "Фото",
+    "note": "Прямая линия. Проверить около 0 Ом до вывода U9.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 30,
+    "port": "P4.2",
+    "alternate_functions": "PWM42, WR",
+    "board_function": "Наклон · PHASE2",
+    "test_points": "U9.17 · PHASE2",
+    "evidence": "Фото",
+    "note": "Прямая линия. Проверить около 0 Ом до вывода U9.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 31,
+    "port": "P4.3",
+    "alternate_functions": "PWM43, RXD_4",
+    "board_function": "Поворот · PHASE3",
+    "test_points": "U9.10 · PHASE3",
+    "evidence": "Фото",
+    "note": "Прямая линия. Проверить около 0 Ом до вывода U9.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 32,
+    "port": "P4.4",
+    "alternate_functions": "PWM44, TXD_4",
+    "board_function": "Поворот · PHASE4",
+    "test_points": "U9.9 · PHASE4",
+    "evidence": "Фото",
+    "note": "Прямая линия. Проверить около 0 Ом до вывода U9.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 33,
+    "port": "P2.0",
+    "alternate_functions": "PWM20, A8",
+    "board_function": "Назначение не установлено",
+    "test_points": "Сравнить с U13.28 у R1A",
+    "evidence": "Неясно",
+    "note": "Прямой выход к R1A не виден. Не подставлять по порядку портов.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 34,
+    "port": "P2.1",
+    "alternate_functions": "PWM21, A9",
+    "board_function": "Наклон · задание тока 2",
+    "test_points": "R1B → фильтр → U9.13 VREF2",
+    "evidence": "Фото",
+    "note": "Проверять до нижней площадки R1B, затем от верхней R3B до U9. ШИМ предполагается. Измерить остаток VREF2 перед сменой PHASE2.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 35,
+    "port": "P2.2",
+    "alternate_functions": "PWM22, A10",
+    "board_function": "Поворот · задание тока 3",
+    "test_points": "R1C → фильтр → U9.14 VREF3",
+    "evidence": "Фото",
+    "note": "Проверять до нижней площадки R1C, затем от верхней R3C до U9. ШИМ предполагается. Измерить остаток VREF3 перед сменой PHASE3.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 36,
+    "port": "P2.3",
+    "alternate_functions": "PWM23, A11",
+    "board_function": "Поворот · задание тока 4",
+    "test_points": "R1D → фильтр → U9.15 VREF4",
+    "evidence": "Фото",
+    "note": "Проверять до нижней площадки R1D, затем от верхней R3D до U9. ШИМ предполагается. Измерить остаток VREF4 перед сменой PHASE4.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 37,
+    "port": "P2.4",
+    "alternate_functions": "SDA_2, MISO_2",
+    "board_function": "Управление реле AUX?",
+    "test_points": "R12 (1 кОм) → Q1 → JA1",
+    "evidence": "Гипотеза",
+    "note": "R13 (10 кОм), D3 у катушки. Проверить R12 со стороны МК.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 38,
+    "port": "P2.5",
+    "alternate_functions": "SCL_2, SCLK_2",
+    "board_function": "Вход оптопары · резерв",
+    "test_points": "R43 (2,2 кОм) · U7",
+    "evidence": "Фото",
+    "note": "U7 и J8 не установлены. Прямого контакта с J8 нет.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 39,
+    "port": "P2.6",
+    "alternate_functions": "A14, CCP1_3",
+    "board_function": "Вход оптопары · резерв",
+    "test_points": "R41 (2,2 кОм) · U3",
+    "evidence": "Фото",
+    "note": "U3 и J8 не установлены. Прямого контакта с J8 нет.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 40,
+    "port": "P2.7",
+    "alternate_functions": "A15, CCP2_3",
+    "board_function": "Вход оптопары · резерв",
+    "test_points": "R51 (2,2 кОм) · U10",
+    "evidence": "Фото",
+    "note": "U10 и J8 не установлены. Прямого контакта с J8 нет.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 41,
+    "port": "P4.5",
+    "alternate_functions": "ALE",
+    "board_function": "Вход оптопары · резерв",
+    "test_points": "R49 (2,2 кОм) · U8",
+    "evidence": "Фото",
+    "note": "U8 и J8 не установлены. Прямого контакта с J8 нет.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 42,
+    "port": "P4.6",
+    "alternate_functions": "RXD2_2",
+    "board_function": "Назначение не установлено",
+    "test_points": "—",
+    "evidence": "Неясно",
+    "note": "Внешняя связь не прослежена. Не считать вывод свободным.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 43,
+    "port": "P0.0",
+    "alternate_functions": "ADC8, RXD3",
+    "board_function": "Назначение не установлено",
+    "test_points": "—",
+    "evidence": "Неясно",
+    "note": "Внешняя связь не прослежена. Не считать вывод свободным.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 44,
+    "port": "P0.1",
+    "alternate_functions": "ADC9, TXD3",
+    "board_function": "Наклон · концевик K1",
+    "test_points": "Нижний 4P · K1 · R28",
+    "evidence": "Фото",
+    "note": "2-й слева. Проверить замыкание на G. Сторона хода неизвестна.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 45,
+    "port": "P0.2",
+    "alternate_functions": "ADC10, RXD4",
+    "board_function": "Наклон · концевик K2",
+    "test_points": "Нижний 4P · K2 · R27",
+    "evidence": "Фото",
+    "note": "4-й слева. Проверить замыкание на G. Сторона хода неизвестна.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 46,
+    "port": "P0.3",
+    "alternate_functions": "ADC11, TXD4",
+    "board_function": "Поворот · концевик K1",
+    "test_points": "Верхний 4P · K1 · R26",
+    "evidence": "Гипотеза",
+    "note": "2-й слева. Проверить замыкание на G. Сторона хода неизвестна.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 47,
+    "port": "P0.4",
+    "alternate_functions": "ADC12, T3",
+    "board_function": "Поворот · концевик K2",
+    "test_points": "Верхний 4P · K2 · R2",
+    "evidence": "Гипотеза",
+    "note": "4-й слева. Проверить замыкание на G. Сторона хода неизвестна.",
+    "verified_on_board": false
+  },
+  {
+    "pin": 48,
+    "port": "P5.2",
+    "alternate_functions": "RXD4_2",
+    "board_function": "Вход STUDY?",
+    "test_points": "R53 (10 кОм) · J13 STUDY?",
+    "evidence": "Гипотеза",
+    "note": "Дорожка у метки первого вывода частично скрыта.",
+    "verified_on_board": false
+  }
+]

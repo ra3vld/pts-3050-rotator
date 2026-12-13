@@ -1,0 +1,72 @@
+name: PD-3050 CI and GitHub Pages
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    runs-on: ubuntu-24.04
+    container: debian:12
+    steps:
+      - name: Install SDCC 4.2 and s51
+        run: |
+          apt-get update
+          apt-get install -y ca-certificates git build-essential binutils sdcc sdcc-ucsim python3-venv
+      - uses: actions/checkout@v6
+      - name: Install the offline HEX parser
+        run: |
+          python3 -m venv .tools/isp
+          .tools/isp/bin/pip install stcgal==1.10
+      - name: Verify native and 8051 builds
+        run: |
+          make -j2 test test-control sim-panel-j6 check-panel-j6 sim-control sim-control-j6
+          cmp firmware/pd3050-panel-j6.hex build/motor-panel-j6/pd3050-panel-j6.hex
+          cmp firmware/pd3050-control.hex build/control/pd3050-control.hex
+          cmp firmware/pd3050-control-j6.hex build/control-j6/pd3050-control-j6.hex
+
+  webinstaller:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Package and test Web Serial ISP
+        run: make test-webinstaller build/test-serial-fixture
+      - name: Test the PWA in Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pd3050-browser" playwright@1.56.1
+          "$RUNNER_TEMP/pd3050-browser/node_modules/.bin/playwright" install --with-deps chromium
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/pd3050-browser/node_modules/playwright" node tests/pwa_serial.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PD-3050-webinstaller
+          path: build/PD-3050-webinstaller.zip
+          if-no-files-found: error
+      - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: build/webinstaller
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [firmware, webinstaller]
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

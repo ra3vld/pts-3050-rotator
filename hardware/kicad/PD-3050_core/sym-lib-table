@@ -1,0 +1,4 @@
+(sym_lib_table
+ (version 7)
+ (lib (name "PD3050")(type "KiCad")(uri "${KIPRJMOD}/PD3050.kicad_sym")(options "")(descr "PD-3050-ST8-V2.0"))
+)

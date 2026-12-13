@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14171b">
+  <title>PD-3050 · Стенд привода</title>
+  <link rel="manifest" id="manifest">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./serial.js"></script>
+  <script defer src="./isp.js"></script>
+  <script defer src="./flash.js"></script>
+  <script defer src="./rotator.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <main class="layout">
+    <header class="top">
+      <div class="identity">
+        <img src="./icon-192.png" width="44" height="44" alt="">
+        <div><p class="model">PD-3050</p><h1>Стенд привода</h1></div>
+      </div>
+      <div class="connection">
+        <span class="pill" id="connection"><i></i>Отключено</span>
+        <button id="install" class="secondary" hidden>Установить</button>
+        <button id="connect" class="accent">Подключить UART</button>
+      </div>
+    </header>
+
+    <div class="status-bar">
+      <span id="notice" role="status">Подключите USB–UART к J6.</span>
+      <label>Подключение <select id="transport">
+        <option value="rs485">RS-485 · Modbus RTU</option>
+        <option value="uart">UART J6 · Modbus RTU</option>
+        <option value="panel" selected>UART J6 · стенд PD1</option>
+      </select></label>
+      <span class="readout" id="serial-format">J6 · 9600 · 8N1</span>
+    </div>
+
+    <div class="dashboard">
+      <section class="card motion" id="rtu-panel" hidden aria-labelledby="rtu-title">
+        <header class="section-head">
+          <h2 id="rtu-title">Механическое положение</h2>
+          <button id="rtu-stop" class="danger" disabled>STOP</button>
+        </header>
+        <div class="axis" data-rtu-axis="0">
+          <header><h3>Азимут</h3><span class="pill" data-feedback>—</span></header>
+          <div class="axis-position"><span>Положение AZ</span><output data-position>—</output></div>
+          <div class="axis-controls"><button type="button" data-hold="0,-1" disabled>AZ −</button><button type="button" data-hold="0,1" disabled>AZ +</button></div>
+          <p class="hint" data-limits>—</p><p class="hint" data-hod>—</p>
+        </div>
+        <div class="axis" data-rtu-axis="1">
+          <header><h3>Элевация</h3><span class="pill" data-feedback>—</span></header>
+          <div class="axis-position"><span>Положение EL</span><output data-position>—</output></div>
+          <div class="axis-controls"><button type="button" data-hold="1,-1" disabled>EL −</button><button type="button" data-hold="1,1" disabled>EL +</button></div>
+          <p class="hint" data-limits>—</p><p class="hint" data-hod>—</p>
+        </div>
+        <form id="rtu-target-form">
+          <div class="input-row">
+            <label>Цель AZ, ° <input data-target-axis="0" type="number" step="0.001" disabled></label>
+            <label>Цель EL, ° <input data-target-axis="1" type="number" step="0.001" disabled></label>
+          </div>
+          <div class="firmware-actions">
+            <button id="rtu-target" class="accent" type="submit" disabled>Задать углы</button>
+            <label>Режим <select id="rtu-mode" disabled><option value="0">С подтверждением</option><option value="1">Авто</option><option value="2">Авто на час</option></select></label>
+            <button id="rtu-execute" type="button" class="secondary" disabled>Подтвердить</button>
+          </div>
+        </form>
+        <p class="hint" id="rtu-wiring"></p>
+        <p id="rtu-status" class="firmware-status" role="status"></p>
+      </section>
+      <section class="card motion" aria-labelledby="motion-title">
+        <header class="section-head">
+          <h2 id="motion-title">Движение</h2>
+          <button id="safe" class="danger" disabled>Стоп всё</button>
+        </header>
+        <label class="travel" for="travel">
+          <span>Длина хода<small>В эквиваленте полных шагов</small></span>
+          <input id="travel" type="number" min="1" max="65000" value="100" required>
+        </label>
+        <div class="axis" data-axis="0">
+          <header><div><span class="axis-id">XV1</span><h3>Элевация</h3></div><span class="pill axis-state">—</span></header>
+          <div class="axis-position"><span>Позиция, шаги</span><output aria-label="Расчётная позиция элевации" aria-live="off">—</output></div>
+          <div class="axis-controls">
+            <button type="button" data-contact="1" disabled>К K1</button>
+            <button type="button" class="secondary" data-axis-stop disabled>Стоп</button>
+            <button type="button" data-contact="2" disabled>К K2</button>
+          </div>
+          <div class="limit-row">
+            <div class="limit" data-limit="0"><i></i><b>K1</b><span>—</span><code>—</code></div>
+            <div class="limit" data-limit="1"><i></i><b>K2</b><span>—</span><code>—</code></div>
+          </div>
+          <p class="axis-result hint" aria-live="polite" hidden></p>
+        </div>
+        <div class="axis" data-axis="1">
+          <header><div><span class="axis-id">XH1</span><h3>Азимут</h3></div><span class="pill axis-state">—</span></header>
+          <div class="axis-position"><span>Позиция, шаги</span><output aria-label="Расчётная позиция азимута" aria-live="off">—</output></div>
+          <div class="axis-controls">
+            <button type="button" data-contact="1" disabled>К K1</button>
+            <button type="button" class="secondary" data-axis-stop disabled>Стоп</button>
+            <button type="button" data-contact="2" disabled>К K2</button>
+          </div>
+          <div class="limit-row">
+            <div class="limit" data-limit="2"><i></i><b>K1</b><span>—</span><code>—</code></div>
+            <div class="limit" data-limit="3"><i></i><b>K2</b><span>—</span><code>—</code></div>
+          </div>
+          <p class="axis-result hint" aria-live="polite" hidden></p>
+        </div>
+        <p class="hint">Позиция рассчитана в полных шагах от включения платы. Направление к K2 положительное.</p>
+        <p class="hint">Любой концевик останавливает свою ось. «Стоп всё» также выключает реле.</p>
+      </section>
+
+      <div class="sidebar">
+        <section class="card settings" aria-labelledby="settings-title">
+          <header class="section-head"><h2 id="settings-title">Параметры</h2><span class="tag" id="settings-state">Значения при старте</span></header>
+          <form id="settings">
+            <label for="division">Деление шага</label>
+            <select id="division" disabled>
+              <option value="1">Полный шаг</option><option value="2">1/2</option>
+              <option value="4">1/4</option><option value="8">1/8</option>
+              <option value="16" selected>1/16</option>
+            </select>
+            <div class="input-row">
+              <label for="speed">Скорость <small>полн. шагов/с</small>
+                <input id="speed" type="number" min="1" max="300" value="150" required disabled>
+              </label>
+              <label for="duty">Пик ШИМ VREF <small>%</small>
+                <input id="duty" type="number" min="1" max="40" value="40" required disabled>
+              </label>
+            </div>
+            <div class="settings-footer"><output id="rate">2 400 микрошагов/с</output><button id="apply" class="accent" disabled>Применить</button></div>
+          </form>
+        </section>
+
+        <section class="card relay" aria-labelledby="relay-title">
+          <header class="section-head"><h2 id="relay-title">Реле AUX</h2><span id="relay-state" class="pill"><i></i>—</span></header>
+          <div class="relay-mode">
+            <label for="polarity">Активный уровень</label>
+            <select id="polarity" disabled>
+              <option value="1" selected>Высокий</option><option value="2">Низкий</option><option value="0">Вход</option>
+            </select>
+          </div>
+          <div class="relay-actions">
+            <button id="relay-on" disabled>Включить</button>
+            <button id="relay-off" class="secondary" disabled>Выключить</button>
+          </div>
+        </section>
+
+        <details class="card firmware" id="firmware">
+          <summary>Обновление прошивки</summary>
+          <form id="firmware-form">
+            <p class="hint">Запись ISP через J6. Отключите связь в панели и питание платы. Оставьте USB–UART в USB и подайте питание по подсказке.</p>
+            <div class="firmware-actions" id="firmware-release" hidden>
+              <select id="firmware-choice" aria-label="Образ для установки">
+                <option value="pd3050-panel-j6.hex">Стенд PD1 (J6)</option>
+                <option value="pd3050-control.hex">Управление по RS-485</option>
+                <option value="pd3050-control-j6.hex">Управление через J6</option>
+              </select>
+              <button id="firmware-select-release" type="button" class="secondary">Выбрать образ</button>
+              <a id="firmware-download" href="./firmware/pd3050-panel-j6.hex" download>Скачать HEX</a>
+            </div>
+            <label for="firmware-file">Свой файл Intel HEX</label>
+            <input id="firmware-file" type="file" accept=".hex,.ihx">
+            <p id="firmware-info" class="hint firmware-info"></p>
+            <label class="firmware-check"><input id="firmware-hardware" type="checkbox"> Двигатели J9/J10, пара A/B и нагрузка AUX отключены</label>
+            <label class="firmware-check"><input id="firmware-eeprom" type="checkbox"> Разрешить стирание внутренней EEPROM, если оно включено в МК</label>
+            <div class="firmware-actions">
+              <button id="firmware-start" type="submit" class="accent" disabled>Стереть Flash и записать</button>
+              <button id="firmware-cancel" type="button" class="secondary" hidden>Отменить</button>
+            </div>
+            <p id="firmware-status" role="status" class="firmware-status"></p>
+            <progress id="firmware-progress" aria-label="Записано блоков Flash" value="0" hidden></progress>
+            <p id="firmware-counts" class="hint" hidden></p>
+          </form>
+        </details>
+      </div>
+
+      <section class="card serial-log" aria-labelledby="log-title">
+        <header class="section-head"><h2 id="log-title">Журнал UART</h2><button id="clear-log" class="quiet">Очистить</button></header>
+        <ol id="log" aria-label="Команды и ответы"><li class="empty">Здесь появятся команды и ответы платы.</li></ol>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
