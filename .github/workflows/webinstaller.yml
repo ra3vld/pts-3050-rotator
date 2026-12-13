@@ -12,12 +12,11 @@ permissions:
 jobs:
   firmware:
     runs-on: ubuntu-24.04
-    container: debian:12
     steps:
       - name: Install SDCC 4.2 and s51
         run: |
-          apt-get update
-          apt-get install -y ca-certificates git build-essential binutils sdcc sdcc-ucsim python3-venv
+          sudo apt-get update
+          sudo apt-get install -y binutils sdcc=4.2.0+dfsg-1 sdcc-libraries=4.2.0+dfsg-1 sdcc-ucsim=4.2.0+dfsg-1 python3-venv
       - uses: actions/checkout@v6
       - name: Install the offline HEX parser
         run: |
@@ -33,6 +32,14 @@ jobs:
             exit 1
           fi
           cat firmware-test.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdcc-verified-images
+          path: |
+            build/control/pd3050-control.hex
+            build/control-j6/pd3050-control-j6.hex
+            build/motor-panel-j6/pd3050-panel-j6.hex
+          if-no-files-found: error
       - name: Compare packaged HEX with source builds
         run: |
           for profile in motor-panel-j6 control control-j6; do
