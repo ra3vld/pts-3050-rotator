@@ -24,11 +24,25 @@ jobs:
           python3 -m venv .tools/isp
           .tools/isp/bin/pip install stcgal==1.10
       - name: Verify native and 8051 builds
+        shell: bash
         run: |
-          make -j2 test test-control sim-panel-j6 check-panel-j6 sim-control sim-control-j6
-          cmp firmware/pd3050-panel-j6.hex build/motor-panel-j6/pd3050-panel-j6.hex
-          cmp firmware/pd3050-control.hex build/control/pd3050-control.hex
-          cmp firmware/pd3050-control-j6.hex build/control-j6/pd3050-control-j6.hex
+          if ! make -j2 test test-control sim-panel-j6 check-panel-j6 sim-control sim-control-j6 > firmware-test.log 2>&1; then
+            tail -n 35 firmware-test.log
+            details=$(tail -n 12 firmware-test.log | tr '\n' ' ' | sed 's/%/%25/g')
+            printf '::error title=Firmware test failure::%s\n' "$details"
+            exit 1
+          fi
+          cat firmware-test.log
+      - name: Compare packaged HEX with source builds
+        run: |
+          for profile in motor-panel-j6 control control-j6; do
+            name="pd3050-$profile.hex"
+            if [ "$profile" = motor-panel-j6 ]; then name=pd3050-panel-j6.hex; fi
+            if ! cmp "firmware/$name" "build/$profile/$name"; then
+              printf '::error title=Firmware differs::%s\n' "$(sha256sum "firmware/$name" "build/$profile/$name" | paste -sd' ' -)"
+              exit 1
+            fi
+          done
 
   webinstaller:
     runs-on: ubuntu-24.04
