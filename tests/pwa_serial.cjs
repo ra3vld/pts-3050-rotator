@@ -170,6 +170,13 @@ async function comparePolling() {
     }
 
     await withPort(browser, url, 'panel', async (page, request, format) => {
+      await page.evaluate(() => {
+        window.liveTimes = [];
+        document.addEventListener('pd3050:telemetry', event => {
+          if (event.detail.positions && event.detail.state?.moving === 2)
+            window.liveTimes.push(performance.now());
+        });
+      });
       await page.click('#connect');
       await page.waitForFunction(() => telemetry.some(t => t.line?.startsWith('PD1 LIVE')));
       assert.equal(format().baudRate, 9600);
@@ -179,8 +186,44 @@ async function comparePolling() {
       await page.waitForFunction(() => telemetry.some(t => t.state?.moving === 1));
       await page.waitForFunction(() => document.querySelector('[data-axis="0"] .axis-result').textContent.includes('640 из 640'));
       assert.match(await request('s'), /^640 0 0$/);
+
+      const toward = page.locator('[data-axis="0"] [data-contact="2"]');
+      const away = page.locator('[data-axis="0"] [data-contact="1"]');
+      await page.evaluate(() => { telemetry.length = 0; });
+      await page.fill('#travel', '300');
+      await toward.click();
+      await page.waitForFunction(() => telemetry.at(-1)?.state?.moving === 1);
+      await request('t 10 2');
+      await page.waitForFunction(() => telemetry.some(t => t.state?.active === 2 && t.state?.moving === 0));
+      assert.equal(await toward.isDisabled(), true);
+      assert.equal(await away.isEnabled(), true);
+      const hit = await page.evaluate(() => telemetry.filter(t => t.positions).at(-1).positions[0]);
+      await away.click();
+      await page.waitForFunction(position => telemetry.some(t =>
+        t.state?.active === 2 && t.state?.moving === 1 && t.positions?.[0] < position), hit);
+      await request('t 10 0');
+      await page.waitForFunction(position => telemetry.some(t =>
+        t.state?.active === 0 && t.state?.moving === 1 && t.positions?.[0] < position), hit);
+      await page.waitForFunction(() => telemetry.at(-1)?.state?.moving === 0 && telemetry.at(-1)?.positions?.[0] < 0);
+
+      const tiltZero = page.locator('[data-axis="0"] [data-axis-zero]');
+      const panZero = page.locator('[data-axis="1"] [data-axis-zero]');
+      await page.fill('#travel', '500');
+      await page.click('[data-axis="1"] [data-contact="2"]');
+      await page.waitForFunction(() => telemetry.at(-1)?.state?.moving === 2 && telemetry.at(-1)?.positions?.[1] > 0);
+      await page.waitForFunction(() => liveTimes.length >= 5);
+      const period = await page.evaluate(() => (liveTimes[4] - liveTimes[0]) / 4);
+      assert.ok(period >= 200 && period <= 330, `Expected 250 ms polling, got ${period} ms`);
+      assert.equal(await panZero.isDisabled(), true);
+      await tiltZero.click();
+      await page.waitForFunction(() => telemetry.at(-1)?.state?.moving === 2 &&
+        telemetry.at(-1)?.positions?.[0] === 0 && telemetry.at(-1)?.positions?.[1] > 0);
+      await page.click('[data-axis="1"] [data-axis-stop]');
+      await panZero.click();
+      await page.waitForFunction(() => telemetry.at(-1)?.state?.moving === 0 &&
+        telemetry.at(-1)?.positions?.every(position => position === 0));
     });
-    console.log('PASS PWA: RS-485, UART RTU, PD1, target, hold/release, STOP, limits, telemetry and errors; identical motion with RTU polling.');
+    console.log('PASS PWA: Modbus and PD1, end-switch departure, 4 Hz polling, independent position reset and STOP.');
   } finally {
     await browser?.close();
     server.close();

@@ -3,7 +3,7 @@
 const messages = {
   1: 'Плата отклонила значение.',
   2: 'Операция недоступна в текущем состоянии.',
-  3: 'Концевик активен или его состояние ещё не подтверждено.',
+  3: 'Пуск заблокирован концевиком или неподтверждённым входом.',
   4: 'Выберите активный уровень реле.',
   5: 'Плата не распознала команду.'
 };
@@ -33,7 +33,7 @@ function decode(line, command) {
       throw new Error('Счётчики хода выходят за пределы протокола.');
     return { line, report };
   }
-  const live = command === 'LIVE';
+  const live = command === 'LIVE' || command.startsWith('ZERO ');
   const schema = live ? /^PD1 LIVE(?: \d+){9}(?: [0-9A-F]{8}){2}$/ : /^PD1 OK(?: \d+){9}$/;
   if (!schema.test(line)) throw new Error('Плата вернула некорректный ответ.');
   const fields = line.split(' ').slice(2);

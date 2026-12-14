@@ -206,6 +206,12 @@ static uint8_t execute(PD_IDATA motor_jog_t *jog, const PD_DATA limits_t *limits
         return JOG_OK;
     if (match(&p, "LIVE") && !*p)
         return PANEL_LIVE;
+    if (match(&p, "ZERO")) {
+        if (!number(&p, &a) || *p)
+            return JOG_BAD_VALUE;
+        result = motor_jog_zero_position(jog, a);
+        return result ? result : PANEL_LIVE;
+    }
     if (match(&p, "REPORT") && !*p)
         return PANEL_REPORT;
     if (match(&p, "SET")) {

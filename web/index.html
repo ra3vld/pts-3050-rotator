@@ -81,7 +81,11 @@
         </label>
         <div class="axis" data-axis="0">
           <header><div><span class="axis-id">XV1</span><h3>Элевация</h3></div><span class="pill axis-state">—</span></header>
-          <div class="axis-position"><span>Позиция, шаги</span><output aria-label="Расчётная позиция элевации" aria-live="off">—</output></div>
+          <div class="axis-position">
+            <span>Позиция, шаги</span>
+            <output aria-label="Расчётная позиция элевации" aria-live="off">—</output>
+            <button type="button" class="quiet" data-axis-zero aria-label="Обнулить шаги элевации" disabled>Обнулить шаги</button>
+          </div>
           <div class="axis-controls">
             <button type="button" data-contact="1" disabled>К K1</button>
             <button type="button" class="secondary" data-axis-stop disabled>Стоп</button>
@@ -95,7 +99,11 @@
         </div>
         <div class="axis" data-axis="1">
           <header><div><span class="axis-id">XH1</span><h3>Азимут</h3></div><span class="pill axis-state">—</span></header>
-          <div class="axis-position"><span>Позиция, шаги</span><output aria-label="Расчётная позиция азимута" aria-live="off">—</output></div>
+          <div class="axis-position">
+            <span>Позиция, шаги</span>
+            <output aria-label="Расчётная позиция азимута" aria-live="off">—</output>
+            <button type="button" class="quiet" data-axis-zero aria-label="Обнулить шаги азимута" disabled>Обнулить шаги</button>
+          </div>
           <div class="axis-controls">
             <button type="button" data-contact="1" disabled>К K1</button>
             <button type="button" class="secondary" data-axis-stop disabled>Стоп</button>
@@ -107,8 +115,8 @@
           </div>
           <p class="axis-result hint" aria-live="polite" hidden></p>
         </div>
-        <p class="hint">Позиция рассчитана в полных шагах от включения платы. Направление к K2 положительное.</p>
-        <p class="hint">Любой концевик останавливает свою ось. «Стоп всё» также выключает реле.</p>
+        <p class="hint">Позиция указана в полных шагах от включения платы или последнего обнуления оси. Направление к K2 положительное.</p>
+        <p class="hint">С нажатого концевика можно съехать в сторону другого. «Стоп всё» также выключает реле.</p>
       </section>
 
       <div class="sidebar">

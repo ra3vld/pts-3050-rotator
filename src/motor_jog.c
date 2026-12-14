@@ -52,6 +52,9 @@ static void stop_axis(PD_IDATA jog_axis_t *axis)
 {
     axis->stage = WAIT_CLEAR;
     axis->elapsed = 0;
+#if MOTOR_PANEL
+    axis->release_limit = 0;
+#endif
 #if MOTOR_JOG_MICROSTEP
     axis->width[0] = axis->width[1] = 0;
 #else
@@ -95,6 +98,16 @@ uint32_t motor_jog_position(const PD_IDATA motor_jog_t *jog, uint8_t index)
     if (axis->stage >= START_DELAY)
         return position_after(origin, planned_steps[index] - axis->remaining, axis);
     return origin;
+}
+
+uint8_t motor_jog_zero_position(const PD_IDATA motor_jog_t *jog, uint16_t index)
+{
+    if (index > 1u)
+        return JOG_BAD_VALUE;
+    if (jog->axes[index].stage >= START_DELAY)
+        return JOG_BUSY;
+    stopped_position[index] = 0;
+    return JOG_OK;
 }
 #else
 #define finish_axis(axis, reason, contacts) stop_axis(axis)
@@ -249,12 +262,30 @@ static void start_axis(PD_IDATA jog_axis_t *axis, uint16_t full_steps)
     axis->stage = START_DELAY;
 }
 
+#if MOTOR_PANEL
+static inline uint8_t stop_contacts(PD_IDATA jog_axis_t *axis, const PD_DATA limits_t *limits,
+                                    uint8_t index, uint8_t pressed)
+{
+    uint8_t held = axis->release_limit;
+    /* Only the contact held at an explicit move's start may clear as we leave it. */
+    if (held) {
+        if (!((limits->active >> (index << 1)) & held))
+            axis->release_limit = 0;
+        else if (pressed == held)
+            return 0;
+    }
+    return pressed;
+}
+#else
+#define stop_contacts(axis, limits, index, pressed) (pressed)
+#endif
+
 static void poll_axis(PD_IDATA jog_axis_t *axis, uint16_t delta, const PD_DATA limits_t *limits,
                       uint8_t index, uint8_t raw)
 {
 #if MOTOR_JOG_MICROSTEP
     if (axis->stage == DRIVE || axis->stage >= ZERO_CROSS) {
-        if (raw) {
+        if (stop_contacts(axis, limits, index, raw)) {
             finish_axis(axis, JOG_END_LIMIT, raw);
             return;
         }
@@ -285,7 +316,7 @@ static void poll_axis(PD_IDATA jog_axis_t *axis, uint16_t delta, const PD_DATA l
                     limits->count[shift + 1u] == STABLE_SAMPLES;
 
     /* Never wait for debouncing to stop a running axis. */
-    if (pressed == 3u || (axis->stage >= START_DELAY && pressed)) {
+    if (pressed == 3u || (axis->stage >= START_DELAY && stop_contacts(axis, limits, index, pressed))) {
         finish_axis(axis, JOG_END_LIMIT, pressed);
         return;
     }
@@ -394,18 +425,21 @@ uint8_t motor_jog_start(PD_IDATA motor_jog_t *jog, const PD_DATA limits_t *limit
                         uint8_t raw, uint16_t index, uint16_t contact, uint16_t full_steps)
 {
     PD_IDATA jog_axis_t *axis;
-    uint8_t shift, pair;
+    uint8_t shift, pair, active, sampled;
     if (index > 1u || contact < 1u || contact > 2u || !full_steps || full_steps > PANEL_MAX_TRAVEL)
         return JOG_BAD_VALUE;
     axis = &jog->axes[index];
-    if (axis->stage > WAIT_PRESS)
+    if (axis->stage >= START_DELAY)
         return JOG_BUSY;
     shift = (uint8_t)(index * 2u);
     pair = (uint8_t)(3u << shift);
-    if ((limits->valid & pair) != pair || (((raw ^ ACTIVE_LOW_MASK) | limits->active) & pair) ||
+    active = (limits->active >> shift) & 3u;
+    sampled = ((raw ^ ACTIVE_LOW_MASK) >> shift) & 3u;
+    if ((limits->valid & pair) != pair || sampled != active || (active & contact) ||
         limits->count[shift] != STABLE_SAMPLES || limits->count[shift + 1u] != STABLE_SAMPLES)
         return JOG_LIMIT;
     axis->backwards = (contact == 1u) ^ (((SWAP_ENDS_MASK ^ MOTOR_JOG_REVERSE_AXES) >> index) & 1u);
+    axis->release_limit = active;
     start_axis(axis, full_steps);
     return JOG_OK;
 }

@@ -19,6 +19,7 @@ typedef struct {
 #if MOTOR_PANEL
     uint32_t remaining;
     uint8_t index;
+    uint8_t release_limit;
 #else
     uint16_t remaining;
 #endif
@@ -74,6 +75,7 @@ uint8_t motor_jog_running_mask(const PD_IDATA motor_jog_t *jog);
 const PD_XDATA jog_report_t *motor_jog_report(uint8_t index);
 /* Signed two's-complement displacement in sixteenths of a full step. */
 uint32_t motor_jog_position(const PD_IDATA motor_jog_t *jog, uint8_t index);
+uint8_t motor_jog_zero_position(const PD_IDATA motor_jog_t *jog, uint16_t index);
 #endif
 
 #endif

@@ -114,14 +114,16 @@ function render() {
     const pair = 3 << (index * 2);
     const running = Boolean(state?.moving & (1 << index));
     const qualified = online && (state.valid & pair) === pair;
-    const limited = qualified && ((state.active | state.raw) & pair) !== 0;
+    const held = qualified ? (state.active | state.raw) & pair : 0;
     const label = axis.querySelector('.axis-state');
-    label.textContent = !online ? '—' : running ? 'В движении' : limited ? 'Концевик' : qualified ? 'Готова' : 'Ожидание';
-    label.dataset.tone = running || limited ? 'active' : qualified ? 'ok' : '';
+    label.textContent = !online ? '—' : running ? 'В движении' : held ? 'Концевик' : qualified ? 'Готова' : 'Ожидание';
+    label.dataset.tone = running || held ? 'active' : qualified ? 'ok' : '';
     for (const button of axis.querySelectorAll('[data-contact]')) {
-      button.disabled = blocked || running || !qualified || limited;
+      const destination = Number(button.dataset.contact) << (index * 2);
+      button.disabled = blocked || running || !qualified || Boolean(held & destination);
     }
     axis.querySelector('[data-axis-stop]').disabled = blocked || !running;
+    axis.querySelector('[data-axis-zero]').disabled = blocked || running || !positions;
     const position = axis.querySelector('.axis-position output');
     const reading = positions ? formatPosition.format(positions[index] / 16) : '—';
     if (position.textContent !== reading) position.textContent = reading;
@@ -181,6 +183,7 @@ async function closeLink(current, error) {
 async function deliver(command, { quiet = false, updateForm = false } = {}) {
   if (!link || activeRequest) return;
   const current = link;
+  const zeroing = command.startsWith('ZERO ');
   if (!quiet) record('tx', `PD1 ${command}`);
   const job = current.request(command);
   activeRequest = job;
@@ -206,7 +209,8 @@ async function deliver(command, { quiet = false, updateForm = false } = {}) {
     }
     if (!quiet) {
       record('rx', answer.line);
-      announce(command === 'GET' ? 'Связь с PD-3050 установлена.' : 'Команда подтверждена платой.');
+      if (zeroing) announce('Положение оси обнулено.');
+      else announce(command === 'GET' ? 'Связь с PD-3050 установлена.' : 'Команда подтверждена платой.');
     }
   } catch (error) {
     if (link !== current) return;
@@ -216,9 +220,10 @@ async function deliver(command, { quiet = false, updateForm = false } = {}) {
       reportSupported = false;
       reportPending = false;
     } else if (error instanceof DeviceError) {
-      announce(error.message, true);
-      record('err', error.message);
-      document.dispatchEvent(new CustomEvent('pd3050:error', {detail: {transport: 'pd1', message: error.message, code: error.code}}));
+      const message = zeroing && error.code === 5 ? 'Для обнуления шагов обновите прошивку PD1.' : error.message;
+      announce(message, true);
+      record('err', message);
+      document.dispatchEvent(new CustomEvent('pd3050:error', {detail: {transport: 'pd1', message, code: error.code}}));
     } else {
       await closeLink(current, error);
     }
@@ -307,6 +312,7 @@ for (const [index, axis] of axes.entries()) {
     });
   }
   axis.querySelector('[data-axis-stop]').addEventListener('click', () => { void command(`STOP ${1 << index}`); });
+  axis.querySelector('[data-axis-zero]').addEventListener('click', () => { void command(`ZERO ${index}`); });
 }
 
 polarity.addEventListener('change', () => { void command(`ARM ${polarity.value}`); });
@@ -324,7 +330,7 @@ async function poll() {
     await deliver('REPORT', { quiet: true });
 }
 
-setInterval(poll, 500);
+setInterval(poll, 250);
 
 let installPrompt;
 const install = get('install');

@@ -66,6 +66,7 @@ input { font-family: var(--mono); }
 .axis-id { color: var(--muted); font-size: 10px; border: 1px solid #404750; border-radius: 4px; padding: 3px 4px; }
 .axis-position { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; align-items: baseline; color: var(--muted); font-size: 12px; }
 .axis-position output { color: #f2f0e9; font-size: 14px; font-variant-numeric: tabular-nums; }
+.axis .axis-position { flex-wrap: wrap; }
 .axis-controls, .relay-actions { display: grid; gap: 8px; margin-top: 10px; }
 .axis-controls { grid-template-columns: 1fr .78fr 1fr; }
 .relay-actions { grid-template-columns: 1fr 1fr; }

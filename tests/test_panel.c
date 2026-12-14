@@ -111,8 +111,8 @@ static void check_live_position(void)
     request("PD1 SET 4 5 40\n", "PD1 OK 4 5 40 0 15 0 0 1 0\n");
     request("PD1 MOVE 0 2 10\n", "PD1 OK 4 5 40 0 15 0 1 1 0\n");
     request("PD1 MOVE 1 1 10\n", "PD1 OK 4 5 40 0 15 0 3 1 0\n");
-    for (unsigned ms = 500; ms <= 2500; ms += 500) {
-        advance(500);
+    for (unsigned ms = 250; ms <= 2500; ms += 250) {
+        advance(250);
         unsigned running = ms < 2500 ? 3 : 0;
         uint32_t tilt_position = running ? (uint32_t)(0 - 4 * jog.axes[0].remaining) : 0;
         uint32_t pan_position = running ? 4 * jog.axes[1].remaining : 0;
@@ -128,6 +128,103 @@ static void check_live_position(void)
     motor_jog_widths(&jog, widths);
     assert(widths[0] == 210 && widths[1] == 0 && widths[2] == 210 && widths[3] == 0);
     request("PD1 SAFE\n", "PD1 OK 16 150 70 0 15 0 0 1 0\n");
+}
+
+static void check_zero_position(void)
+{
+    raw = 0;
+    motor_jog_reset(&jog, tick);
+    panel_init();
+    limits_reset(&limits);
+    advance(STABLE_SAMPLES);
+    request("PD1 MOVE 0 1 3\n", "PD1 OK 16 150 40 0 15 0 1 1 0\n");
+    request("PD1 MOVE 1 2 7\n", "PD1 OK 16 150 40 0 15 0 3 1 0\n");
+    advance(510);
+    request("PD1 LIVE\n", "PD1 LIVE 16 150 40 0 15 0 0 1 0 FFFFFFD0 00000070\n");
+    request("PD1 ZERO 2\n", "PD1 ERR 1\n");
+    request("PD1 ZERO 256\n", "PD1 ERR 1\n");
+    request("PD1 ZERO 0 extra\n", "PD1 ERR 1\n");
+
+    request("PD1 MOVE 1 2 30\n", "PD1 OK 16 150 40 0 15 0 2 1 0\n");
+    request("PD1 ZERO 1\n", "PD1 ERR 2\n");
+    request("PD1 ZERO 0\n", "PD1 LIVE 16 150 40 0 15 0 2 1 0 00000000 00000070\n");
+    advance(660);
+    request("PD1 LIVE\n", "PD1 LIVE 16 150 40 0 15 0 0 1 0 00000000 00000250\n");
+    request("PD1 ZERO 1\n", "PD1 LIVE 16 150 40 0 15 0 0 1 0 00000000 00000000\n");
+    request("PD1 REPORT\n", "PD1 REPORT 1 0 000030 000030 1 0 0001E0 0001E0\n");
+    request("PD1 MOVE 0 2 1\n", "PD1 OK 16 150 40 0 15 0 1 1 0\n");
+    advance(500);
+    request("PD1 LIVE\n", "PD1 LIVE 16 150 40 0 15 0 0 1 0 00000010 00000000\n");
+}
+
+static void check_limit_departure(unsigned index, unsigned home)
+{
+    const unsigned reverse = 3 - home;
+    const unsigned axis = 1u << index;
+    const uint8_t contact = home << (2 * index);
+    const uint8_t both = 3u << (2 * index);
+    char toward[24], away[24], status[64];
+
+    raw = 0;
+    motor_jog_reset(&jog, tick);
+    panel_init();
+    limits_reset(&limits);
+    advance(STABLE_SAMPLES);
+    snprintf(toward, sizeof(toward), "PD1 MOVE %u %u 100\n", index, home);
+    snprintf(away, sizeof(away), "PD1 MOVE %u %u 100\n", index, reverse);
+    snprintf(status, sizeof(status), "PD1 OK 16 150 40 0 15 0 %u 1 0\n", axis);
+    request(toward, status);
+    advance(470);
+
+    raw = contact;
+    advance(1);
+    assert(!motor_jog_running_mask(&jog));
+    const jog_report_t *report = motor_jog_report(index);
+    assert(report->reason == JOG_END_LIMIT && report->contacts == home && report->sent > 0);
+    request(away, "PD1 ERR 3\n"); /* Wait for a confirmed contact before departing. */
+    advance(STABLE_SAMPLES);
+    request(toward, "PD1 ERR 3\n");
+    snprintf(status, sizeof(status), "PD1 OK 16 150 40 %u 15 %u %u 1 0\n", contact, contact, axis);
+    uint32_t before = motor_jog_position(&jog, index);
+    request(away, status);
+    advance(470);
+    assert(motor_jog_running_mask(&jog) == axis);
+    uint32_t updates = 1600 - jog.axes[index].remaining;
+    assert(updates && motor_jog_position(&jog, index) == (reverse == 1 ? before - updates : before + updates));
+
+    raw = 0;
+    advance(STABLE_SAMPLES - 1);
+    raw = contact;
+    advance(1); /* A brief release is still part of leaving the original contact. */
+    assert(motor_jog_running_mask(&jog) == axis);
+    if (home == 1) {
+        raw = 0;
+        advance(STABLE_SAMPLES);
+        assert(motor_jog_running_mask(&jog) == axis);
+        raw = contact;
+        advance(1); /* The original contact protects the axis again after release. */
+        assert(report->contacts == home);
+    } else {
+        raw = both;
+        advance(1); /* The other contact stays live throughout the departure. */
+        assert(report->contacts == 3);
+    }
+    assert(!motor_jog_running_mask(&jog) && report->reason == JOG_END_LIMIT && report->sent > 0);
+    raw = both;
+    advance(STABLE_SAMPLES);
+    request(toward, "PD1 ERR 3\n");
+    request(away, "PD1 ERR 3\n");
+
+    raw = 0;
+    advance(STABLE_SAMPLES);
+    raw = contact;
+    advance(STABLE_SAMPLES); /* A contact held from idle is waiting for a local release. */
+    assert(!motor_jog_running_mask(&jog));
+    request(away, status); /* An explicit command replaces that pending local gesture. */
+    raw = 0;
+    advance(470);
+    assert(motor_jog_running_mask(&jog) == axis);
+    request("PD1 SAFE\n", "PD1 OK 16 150 40 0 15 0 0 1 0\n");
 }
 
 int main(void)
@@ -212,5 +309,9 @@ int main(void)
     check_long_travel();
     check_reported_travel();
     check_live_position();
-    puts("OK panel: UART, independent stop reports and live positions, reversible travel with different divisions");
+    check_zero_position();
+    for (unsigned index = 0; index < 2; ++index)
+        for (unsigned contact = 1; contact <= 2; ++contact)
+            check_limit_departure(index, contact);
+    puts("OK panel: live positions, per-axis zeroing, stop reports and departure from all four end switches");
 }
