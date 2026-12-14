@@ -8,6 +8,7 @@ const settings = get('settings');
 const division = get('division');
 const speed = get('speed');
 const duty = get('duty');
+const clickTravel = get('click-travel');
 const travel = get('travel');
 const polarity = get('polarity');
 const relayOn = get('relay-on');
@@ -22,6 +23,7 @@ const transport = get('transport');
 let link = null;
 let state = null;
 let positions = null;
+let clickSteps = null;
 let liveSupported = null;
 let lastReport = null;
 let lastReportLine = null;
@@ -59,6 +61,7 @@ function syncSettings() {
   division.value = state.division;
   speed.value = state.speed;
   duty.value = state.duty;
+  clickTravel.value = clickSteps ?? '';
   edited = false;
 }
 
@@ -104,6 +107,7 @@ function render() {
   safe.disabled = blocked;
   travel.disabled = blocked;
   for (const field of [division, speed, duty]) field.disabled = blocked || settingsBusy;
+  clickTravel.disabled = blocked || settingsBusy || clickSteps === null;
   duty.max = liveSupported ? '70' : reportSupported ? '42' : '40';
   get('apply').disabled = blocked || settingsBusy || Boolean(state?.moving) || !edited;
   get('settings-state').textContent = state?.moving ? 'Движение' : edited ? 'Есть изменения' : online ? 'Состояние платы' : 'Значения при старте';
@@ -158,6 +162,7 @@ async function closeLink(current, error) {
   link = null;
   state = null;
   positions = null;
+  clickSteps = null;
   liveSupported = null;
   lastReport = null;
   lastReportLine = null;
@@ -168,6 +173,7 @@ async function closeLink(current, error) {
   division.value = '16';
   speed.value = '150';
   duty.value = '40';
+  clickTravel.value = '3200';
   render();
   if (error) {
     announce(error.message, true);
@@ -180,7 +186,7 @@ async function closeLink(current, error) {
   }
 }
 
-async function deliver(command, { quiet = false, updateForm = false } = {}) {
+async function deliver(command, { quiet = false, updateForm = false, appliedClickSteps } = {}) {
   if (!link || activeRequest) return;
   const current = link;
   const zeroing = command.startsWith('ZERO ');
@@ -190,7 +196,11 @@ async function deliver(command, { quiet = false, updateForm = false } = {}) {
   try {
     const answer = await job;
     if (link !== current) return;
-    if (answer.report) {
+    if (answer.clickSteps !== undefined) {
+      clickSteps = answer.clickSteps;
+      clickTravel.placeholder = '';
+      clickTravel.value = clickSteps;
+    } else if (answer.report) {
       reportSupported = true;
       reportPending = false;
       lastReport = answer.report;
@@ -204,6 +214,7 @@ async function deliver(command, { quiet = false, updateForm = false } = {}) {
         liveSupported = true;
         positions = answer.positions;
       }
+      if (appliedClickSteps !== undefined) clickSteps = appliedClickSteps;
       if (updateForm || !edited) syncSettings();
       document.dispatchEvent(new CustomEvent('pd3050:telemetry', {detail: {transport: 'pd1', ...answer}}));
     }
@@ -214,7 +225,9 @@ async function deliver(command, { quiet = false, updateForm = false } = {}) {
     }
   } catch (error) {
     if (link !== current) return;
-    if (command === 'LIVE' && error instanceof DeviceError && error.code === 5) {
+    if (command === 'CLICK' && error instanceof DeviceError && error.code === 5) {
+      clickTravel.placeholder = 'Обновите прошивку PD1';
+    } else if (command === 'LIVE' && error instanceof DeviceError && error.code === 5) {
       liveSupported = false;
     } else if (command === 'REPORT' && error instanceof DeviceError && error.code === 5) {
       reportSupported = false;
@@ -282,6 +295,7 @@ connect.addEventListener('click', async () => {
     link = current;
     await current.open();
     await deliver('GET');
+    if (link === current) await deliver('CLICK', { quiet: true });
   } catch (error) {
     if (link) await closeLink(link, error);
     else announce(error.name === 'NotFoundError' ? 'Порт не выбран.' : error.message, error.name !== 'NotFoundError');
@@ -301,8 +315,10 @@ settings.addEventListener('submit', async event => {
   if (!settings.reportValidity() || settingsBusy || !edited) return;
   settingsBusy = true;
   const values = [division.value, speed.value, duty.value];
+  const appliedClickSteps = clickSteps === null ? undefined : Number(clickTravel.value);
+  if (appliedClickSteps !== undefined) values.push(appliedClickSteps);
   render();
-  try { await command(`SET ${values.join(' ')}`, { updateForm: true }); }
+  try { await command(`SET ${values.join(' ')}`, { updateForm: true, appliedClickSteps }); }
   finally { settingsBusy = false; render(); }
 });
 for (const [index, axis] of axes.entries()) {
@@ -322,7 +338,7 @@ safe.addEventListener('click', () => { void stopAll(); });
 get('clear-log').addEventListener('click', () => { log.replaceChildren(); });
 
 async function poll() {
-  if (!link || !state || activeRequest || closing || urgent) return;
+  if (!link || !state || activeRequest || connecting || closing || urgent) return;
   const current = link;
   await deliver(liveSupported === false ? 'GET' : 'LIVE', { quiet: true });
   if (link !== current || !state || activeRequest || closing || urgent || reportSupported === false) return;

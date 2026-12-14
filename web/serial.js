@@ -18,6 +18,12 @@ class DeviceError extends Error {
 function decode(line, command) {
   const error = /^PD1 ERR (\d+)$/.exec(line);
   if (error) throw new DeviceError(Number(error[1]));
+  if (command === 'CLICK') {
+    const match = /^PD1 CLICK (\d{1,5})$/.exec(line);
+    if (!match || Number(match[1]) > 65000)
+      throw new Error('Плата вернула некорректную длину хода по концевику.');
+    return { line, clickSteps: Number(match[1]) };
+  }
   if (command === 'REPORT') {
     if (!/^PD1 REPORT(?: [0-6] [0-3](?: [0-9A-F]{6}){2}){2}$/.test(line))
       throw new Error('Плата вернула некорректный отчёт о ходе.');

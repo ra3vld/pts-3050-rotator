@@ -1,4 +1,4 @@
-const cacheName = 'pd3050-panel-v11';
+const cacheName = 'pd3050-panel-v12';
 const files = ['./', './index.html', './style.css', './app.js', './serial.js', './isp.js', './flash.js', './rotator.js', './app.webmanifest',
   './icon-192.png', './icon-512.png'];
 

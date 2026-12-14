@@ -222,8 +222,24 @@ async function comparePolling() {
       await panZero.click();
       await page.waitForFunction(() => telemetry.at(-1)?.state?.moving === 0 &&
         telemetry.at(-1)?.positions?.every(position => position === 0));
+
+      const clickTravel = page.locator('#click-travel');
+      assert.equal(await clickTravel.inputValue(), '3200');
+      await clickTravel.fill('12');
+      await page.click('#apply');
+      await page.waitForFunction(() => !document.querySelector('#click-travel').disabled);
+      const wireCommand = Buffer.from('PD1 CLICK\n').toString('hex');
+      assert.equal(Buffer.from(await request('p' + wireCommand), 'hex').toString(), 'PD1 CLICK 12\n');
+      await request('t 10 8');
+      await request('t 10 0');
+      await page.waitForFunction(() => document.querySelector('[data-axis="1"] .axis-result').textContent.includes('192 из 192'));
+      assert.equal(await page.locator('[data-axis="1"] .axis-position output').textContent(), '12');
+      await clickTravel.fill('0');
+      await page.click('#apply');
+      await page.waitForFunction(() => !document.querySelector('#click-travel').disabled);
+      assert.equal(Buffer.from(await request('p' + wireCommand), 'hex').toString(), 'PD1 CLICK 0\n');
     });
-    console.log('PASS PWA: Modbus and PD1, end-switch departure, 4 Hz polling, independent position reset and STOP.');
+    console.log('PASS PWA: Modbus and PD1, 4 Hz polling, position reset, configurable end-switch travel and STOP.');
   } finally {
     await browser?.close();
     server.close();

@@ -85,6 +85,7 @@ input { font-family: var(--mono); }
 .settings label, .relay-mode label { display: block; color: #e0dfda; font-size: 13px; }
 .settings input, .settings select, .relay-mode select { margin-top: 5px; }
 .input-row { display: grid; grid-template-columns: 1.1fr 1fr; gap: 10px; margin-top: 12px; }
+.click-travel { margin-top: 12px; }
 .settings-footer { gap: 8px; margin-top: 14px; }
 output { color: var(--amber); font-size: 12px; }
 .relay .section-head { margin-bottom: 8px; }

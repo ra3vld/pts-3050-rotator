@@ -63,11 +63,13 @@ typedef struct {
 } jog_report_t;
 typedef struct {
     uint16_t speed;
+    uint16_t click_steps;
     uint8_t division;
     uint8_t duty;
 } jog_settings_t;
 extern PD_IDATA jog_settings_t jog_settings;
-uint8_t motor_jog_configure(PD_IDATA motor_jog_t *jog, uint16_t division, uint16_t speed, uint16_t duty);
+uint8_t motor_jog_configure(PD_IDATA motor_jog_t *jog, uint16_t division, uint16_t speed,
+                            uint16_t duty, uint16_t click_steps);
 uint8_t motor_jog_start(PD_IDATA motor_jog_t *jog, const PD_DATA limits_t *limits,
                         uint8_t raw, uint16_t axis, uint16_t contact, uint16_t full_steps);
 void motor_jog_stop(PD_IDATA motor_jog_t *jog, uint8_t mask, uint8_t reason);

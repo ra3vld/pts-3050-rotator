@@ -29,6 +29,7 @@ static PD_DATA uint8_t phase_increment;
 #define MICRO_DISCHARGE discharge_ticks
 #define MICRO_PHASE_DEADLINE phase_deadline
 #define JOG_DIVISION jog_settings.division
+#define JOG_CLICK_STEPS jog_settings.click_steps
 #else
 #define STEP_PERIOD MICRO_STEP_TICKS
 #define MICRO_MAX_LATE (STEP_PERIOD / 2u)
@@ -46,6 +47,9 @@ static PD_DATA uint8_t phase_increment;
 #endif
 #ifndef JOG_DIVISION
 #define JOG_DIVISION MOTOR_JOG_MICROSTEPS
+#endif
+#ifndef JOG_CLICK_STEPS
+#define JOG_CLICK_STEPS MOTOR_JOG_STEPS
 #endif
 
 static void stop_axis(PD_IDATA jog_axis_t *axis)
@@ -136,7 +140,8 @@ void motor_jog_reset(PD_IDATA motor_jog_t *jog, uint16_t now)
 #endif
     }
 #if MOTOR_PANEL
-    motor_jog_configure(jog, MOTOR_JOG_MICROSTEPS, MOTOR_JOG_STEPS_PER_SECOND, MOTOR_JOG_DUTY_PERCENT);
+    motor_jog_configure(jog, MOTOR_JOG_MICROSTEPS, MOTOR_JOG_STEPS_PER_SECOND,
+                        MOTOR_JOG_DUTY_PERCENT, MOTOR_JOG_STEPS);
 #endif
 }
 
@@ -160,12 +165,14 @@ static const uint8_t sine_width[] = {
 #if MOTOR_PANEL
 static PD_IDATA uint8_t sine_width[32];
 
-uint8_t motor_jog_configure(PD_IDATA motor_jog_t *jog, uint16_t division, uint16_t speed, uint16_t duty)
+uint8_t motor_jog_configure(PD_IDATA motor_jog_t *jog, uint16_t division, uint16_t speed,
+                            uint16_t duty, uint16_t click_steps)
 {
     uint8_t i;
     uint16_t peak;
     if (!division || division > 16u || (division & (division - 1u)) ||
-        !speed || speed > PANEL_MAX_SPEED || !duty || duty > MOTOR_JOG_DUTY_LIMIT)
+        !speed || speed > PANEL_MAX_SPEED || !duty || duty > MOTOR_JOG_DUTY_LIMIT ||
+        click_steps > PANEL_MAX_TRAVEL)
         return JOG_BAD_VALUE;
     if (motor_jog_running(jog))
         return JOG_BUSY;
@@ -179,6 +186,12 @@ uint8_t motor_jog_configure(PD_IDATA motor_jog_t *jog, uint16_t division, uint16
     jog_settings.speed = speed;
     jog_settings.division = (uint8_t)division;
     jog_settings.duty = (uint8_t)duty;
+    if (jog_settings.click_steps != click_steps) {
+        /* Require a fresh press after changing the local travel. */
+        stop_axis(&jog->axes[0]);
+        stop_axis(&jog->axes[1]);
+        jog_settings.click_steps = click_steps;
+    }
     peak = (uint16_t)(MICRO_PWM_PERIOD * duty / 100u);
     for (i = 0; i < sizeof(sine_width); ++i)
         sine_width[i] = (uint8_t)(((uint32_t)peak * sine_q10[i] + 512u) / 1024u);
@@ -333,7 +346,7 @@ static void poll_axis(PD_IDATA jog_axis_t *axis, uint16_t delta, const PD_DATA l
             axis->stage = WAIT_PRESS;
         break;
     case WAIT_PRESS:
-        if (active && raw == active) {
+        if (active && raw == active && JOG_CLICK_STEPS) {
             uint8_t end = (limits->ends >> shift) & 3u;
             uint8_t reversed = (MOTOR_JOG_REVERSE_AXES >> index) & 1u;
             axis->trigger = active;
@@ -345,7 +358,7 @@ static void poll_axis(PD_IDATA jog_axis_t *axis, uint16_t delta, const PD_DATA l
         if (pressed & (uint8_t)~axis->trigger) {
             stop_axis(axis);
         } else if (clear) {
-            start_axis(axis, MOTOR_JOG_STEPS);
+            start_axis(axis, JOG_CLICK_STEPS);
         }
         break;
     case START_DELAY:

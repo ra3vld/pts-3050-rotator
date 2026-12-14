@@ -1,7 +1,7 @@
 #include "panel.h"
 #include "board.h"
 
-enum { PANEL_NO_RELAY = 4, PANEL_BAD_COMMAND, PANEL_REPORT, PANEL_LIVE, PANEL_LEASE_MS = 1500, PANEL_LINE_MS = 250 };
+enum { PANEL_NO_RELAY = 4, PANEL_BAD_COMMAND, PANEL_REPORT, PANEL_LIVE, PANEL_CLICK, PANEL_LEASE_MS = 1500, PANEL_LINE_MS = 250 };
 enum { RELAY_DISABLED, RELAY_ACTIVE_HIGH, RELAY_ACTIVE_LOW };
 enum { STATUS_VALUES = 9, STATUS_POSITIONS = 2, FIELDS_PER_REPORT = 4 };
 
@@ -54,15 +54,14 @@ static void append_text(const char *value)
 
 static void append_number(uint16_t value)
 {
-    /* The largest decimal status field is the speed in full steps/s. */
-    static const uint16_t places[] = {100, 10};
-    uint8_t i, started = 0;
+    static const uint16_t places[] = {10000, 1000, 100, 10};
+    uint8_t i = value < 1000u ? 2 : 0, started = 0;
     reply[reply_len++] = ' ';
     if (value < 10u) {
         reply[reply_len++] = (char)('0' + value);
         return;
     }
-    for (i = 0; i < sizeof(places) / sizeof(places[0]); ++i) {
+    for (; i < sizeof(places) / sizeof(places[0]); ++i) {
         uint16_t place = places[i];
         uint8_t digit = 0;
         while (value >= place) {
@@ -142,7 +141,9 @@ static void append_reply_field(void)
     uint8_t index = reply_field++ - 1u;
     if (reply_kind == PANEL_REPORT && index < 2u * FIELDS_PER_REPORT)
         append_report_field(index);
-    else if (reply_kind != PANEL_REPORT && index < STATUS_VALUES)
+    else if (reply_kind == PANEL_CLICK && !index)
+        append_number(status_values[0]);
+    else if ((reply_kind == JOG_OK || reply_kind == PANEL_LIVE) && index < STATUS_VALUES)
         append_number(status_values[index]);
     else if (reply_kind == PANEL_LIVE && index < STATUS_VALUES + STATUS_POSITIONS)
         append_hex(status_positions[index - STATUS_VALUES], 4);
@@ -160,6 +161,15 @@ static void reply_report(void)
         report_values[i] = *motor_jog_report(i);
     }
     reply_kind = PANEL_REPORT;
+    reply_field = 1;
+}
+
+static void reply_click(void)
+{
+    reply_len = reply_sent = 0;
+    append_text("PD1 CLICK");
+    status_values[0] = jog_settings.click_steps;
+    reply_kind = PANEL_CLICK;
     reply_field = 1;
 }
 
@@ -214,10 +224,14 @@ static uint8_t execute(PD_IDATA motor_jog_t *jog, const PD_DATA limits_t *limits
     }
     if (match(&p, "REPORT") && !*p)
         return PANEL_REPORT;
+    if (match(&p, "CLICK") && !*p)
+        return PANEL_CLICK;
     if (match(&p, "SET")) {
-        if (!number(&p, &a) || !number(&p, &b) || !number(&p, &c) || *p)
+        uint16_t click_steps = jog_settings.click_steps;
+        if (!number(&p, &a) || !number(&p, &b) || !number(&p, &c) ||
+            (*p && !number(&p, &click_steps)) || *p)
             return JOG_BAD_VALUE;
-        return motor_jog_configure(jog, a, b, c);
+        return motor_jog_configure(jog, a, b, c, click_steps);
     }
     if (match(&p, "MOVE")) {
         if (!number(&p, &a) || !number(&p, &b) || !number(&p, &c) || *p)
@@ -271,10 +285,12 @@ void panel_receive(PD_IDATA motor_jog_t *jog, const PD_DATA limits_t *limits, ui
             uint8_t result;
             input[input_len] = 0;
             result = execute(jog, limits);
-            if (!result || result == PANEL_REPORT || result == PANEL_LIVE)
+            if (!result || result == PANEL_REPORT || result == PANEL_LIVE || result == PANEL_CLICK)
                 lease = PANEL_LEASE_MS;
             if (result == PANEL_REPORT)
                 reply_report();
+            else if (result == PANEL_CLICK)
+                reply_click();
             else
                 reply_status(result, limits, jog);
         }

@@ -157,6 +157,54 @@ static void check_zero_position(void)
     request("PD1 LIVE\n", "PD1 LIVE 16 150 40 0 15 0 0 1 0 00000010 00000000\n");
 }
 
+static void check_click_travel(void)
+{
+    raw = 0;
+    motor_jog_reset(&jog, tick);
+    panel_init();
+    limits_reset(&limits);
+    advance(STABLE_SAMPLES);
+    request("PD1 CLICK\n", "PD1 CLICK 3200\n");
+    request("PD1 SET 16 200 40 65001\n", "PD1 ERR 1\n");
+    request("PD1 SET 16 150 40 20 extra\n", "PD1 ERR 1\n");
+    request("PD1 GET\n", "PD1 OK 16 150 40 0 15 0 0 1 0\n");
+    request("PD1 CLICK\n", "PD1 CLICK 3200\n");
+
+    request("PD1 SET 16 150 40 0\n", "PD1 OK 16 150 40 0 15 0 0 1 0\n");
+    request("PD1 SET 16 150 40\n", "PD1 OK 16 150 40 0 15 0 0 1 0\n");
+    request("PD1 CLICK\n", "PD1 CLICK 0\n");
+    raw = 5;
+    advance(STABLE_SAMPLES);
+    raw = 0;
+    advance(500);
+    assert(!motor_jog_running_mask(&jog));
+
+    raw = 8;
+    advance(STABLE_SAMPLES);
+    request("PD1 SET 16 150 40 13\n", "PD1 OK 16 150 40 8 15 8 0 1 0\n");
+    raw = 0;
+    advance(STABLE_SAMPLES);
+    assert(!motor_jog_running_mask(&jog)); /* Release of a contact held while re-enabling. */
+    raw = 8;
+    advance(STABLE_SAMPLES);
+    raw = 0;
+    advance(560);
+    request("PD1 LIVE\n", "PD1 LIVE 16 150 40 0 15 0 0 1 0 00000000 000000D0\n");
+    request("PD1 REPORT\n", "PD1 REPORT 0 0 000000 000000 1 0 0000D0 0000D0\n");
+
+    request("PD1 SET 16 150 40 65000\n", "PD1 OK 16 150 40 0 15 0 0 1 0\n");
+    request("PD1 CLICK\n", "PD1 CLICK 65000\n");
+    advance(1);
+    raw = 1;
+    advance(STABLE_SAMPLES);
+    raw = 0;
+    advance(STABLE_SAMPLES);
+    assert(motor_jog_running_mask(&jog) == 1 && jog.axes[0].remaining == 1040000UL);
+    request("PD1 SET 16 150 40 0\n", "PD1 ERR 2\n");
+    request("PD1 CLICK\n", "PD1 CLICK 65000\n");
+    request("PD1 SAFE\n", "PD1 OK 16 150 40 0 15 0 0 1 0\n");
+}
+
 static void check_limit_departure(unsigned index, unsigned home)
 {
     const unsigned reverse = 3 - home;
@@ -313,5 +361,6 @@ int main(void)
     for (unsigned index = 0; index < 2; ++index)
         for (unsigned contact = 1; contact <= 2; ++contact)
             check_limit_departure(index, contact);
-    puts("OK panel: live positions, per-axis zeroing, stop reports and departure from all four end switches");
+    check_click_travel();
+    puts("OK panel: live positions, per-axis zeroing, stop reports and configurable end-switch travel");
 }
